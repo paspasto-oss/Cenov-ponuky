@@ -46,8 +46,9 @@
   if(typeof startWizard!=='function'||!window.SpektraQuoteAssemblies)throw Error('Aplikácia sa ešte načítava. Skúste znova.');
   if(typeof current!=='undefined'&&current&&!confirm('V otvorenom okne je rozpracovaná ponuka. Máte ju uloženú a chcete otvoriť nový návrh zo servisu?'))throw Error('Prenos zrušený.');
   startWizard();
-  const customer={name:c.name||c.company||'',phone:c.phone||'',email:c.email||'',address:j.address||c.address||'',note:[j.number,j.title,j.issue,d?[d.manufacturer,d.model,d.serial].filter(Boolean).join(' '):''].filter(Boolean).join('\n')};
+  const customer={name:c.name||c.company||'',phone:c.phone||'',email:c.email||'',address:c.address||'',realization_address:j.address||c.address||'',note:[j.number,j.title,j.issue,d?[d.manufacturer,d.model,d.serial].filter(Boolean).join(' '):''].filter(Boolean).join('\n')};
   current.customer=customer;
+  current.remote_customer_id=c.id||null;
   for(const [field,value] of Object.entries(customer)){const el=document.getElementById('c'+field[0].toUpperCase()+field.slice(1));if(el)el.value=value;}
   current.category='other';current.system_type='service';current.vat_pct=rates[0]??23;
   current.optional_services.annual_service=false;

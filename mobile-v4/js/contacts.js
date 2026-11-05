@@ -35,14 +35,19 @@
     box.className='contactSuggestions';box.id=input.id+'Contacts';box.hidden=true;
     box.setAttribute('role','region');box.setAttribute('aria-label','Uložené kontakty');
     input.setAttribute('aria-controls',box.id);input.setAttribute('aria-expanded','false');input.after(box);
-    let error=false;
+    let error=false,choosing=false;
+    function selectId(id){
+      const quote=typeof current!=='undefined'?current:root.current;
+      if(prefix==='c'&&quote)quote.remote_customer_id=id||null;
+      if(prefix==='ic'&&root.SpektraInspections?.setCustomerId)root.SpektraInspections.setCustomerId(id||null);
+    }
     const close=()=>{box.hidden=true;input.setAttribute('aria-expanded','false');};
     function choose(c){
-      if(prefix==='c'&&root.current)root.current.remote_customer_id=c.id||null;
-      if(prefix==='ic'&&root.SpektraInspections?.setCustomerId)root.SpektraInspections.setCustomerId(c.id||null);
+      // app.html declares current with let; it is not a window property.
+      choosing=true;selectId(c.id);
       for(const key of fields){const el=doc.getElementById(prefix+key[0].toUpperCase()+key.slice(1));if(!el)continue;
         el.value=c[key];el.dispatchEvent(new root.Event('input',{bubbles:true}));el.dispatchEvent(new root.Event('change',{bubbles:true}));}
-      close();doc.getElementById(prefix+'Phone')?.focus();
+      choosing=false;close();doc.getElementById(prefix+'Phone')?.focus();
     }
     function show(){
       const query=fold(input.value),tokens=query.split(/\s+/).filter(Boolean);
@@ -55,7 +60,7 @@
       if(matches.length>12){const more=doc.createElement('small');more.textContent='Zobrazených 12 kontaktov. Spresnite meno, telefón alebo adresu.';box.append(more)}
       box.hidden=false;input.setAttribute('aria-expanded','true');
     }
-    input.addEventListener('input',show);
+    input.addEventListener('input',()=>{if(!choosing)selectId(null);show();});
     input.addEventListener('focus',()=>{show();refresh().then(()=>{error=false;if(doc.activeElement===input)show()}).catch(()=>{error=true;if(doc.activeElement===input)show()})});
     input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();if(box.hidden)show();box.querySelector('button')?.focus()}if(e.key==='Escape')close()});
     box.addEventListener('keydown',e=>{const buttons=[...box.querySelectorAll('button')],i=buttons.indexOf(doc.activeElement);if(e.key==='Escape'){input.focus();close()}if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus()}});

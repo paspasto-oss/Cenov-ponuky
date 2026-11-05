@@ -428,6 +428,8 @@ window.SpektraDB = (() => {
     return {
       estimated_realization_date:window.SpektraRealizationDate.get(q),
       realization_address:q.customer?.realization_address||'',
+      service_job_id:q.service_job_id||null,
+      service_job_number:q.service_job_number||null,
       boiler_type:q.boiler_type||null,
       ac_mode:q.ac_mode||null,
       multisplit_count:q.multisplit_count||null,

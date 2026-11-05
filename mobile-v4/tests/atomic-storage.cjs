@@ -87,9 +87,10 @@ test('DB writes use one RPC and preserve zero quantity and VAT',async()=>{
    from(){throw Error('Client must not issue nontransactional writes')}};
  const window={SpektraRealizationDate,SPEKTRA_SUPABASE:{url:'test',anonKey:'test'},supabase:{createClient:()=>client}};
  const c=vm.createContext({window,console});vm.runInContext(source,c);await window.SpektraDB.init();
- const q=quote();q.vat_pct=0;q.estimated_realization_date='2026-11-06';q.customer.realization_address='Hollého 210, Rajec';await window.SpektraDB.saveQuote(q,'d6ed9ca1-44e6-4308-a2b7-a1c412af0d13');
+ const q=quote();q.service_job_id='job-id';q.service_job_number='S-2026-0001';q.vat_pct=0;q.estimated_realization_date='2026-11-06';q.customer.realization_address='Hollého 210, Rajec';await window.SpektraDB.saveQuote(q,'d6ed9ca1-44e6-4308-a2b7-a1c412af0d13');
  assert.equal(calls.length,1);assert.equal(calls[0].name,'save_quote_atomic');assert.equal(calls[0].args.p_quote.vat_pct,0);
  assert.equal(calls[0].args.p_items[0].qty,0);
+ assert.equal(calls[0].args.p_quote.workflow.service_job_id,'job-id');assert.equal(calls[0].args.p_quote.workflow.service_job_number,'S-2026-0001');
  assert.equal(calls[0].args.p_quote.workflow.estimated_realization_date,'2026-11-06');assert.equal(calls[0].args.p_quote.workflow.realization_address,'Hollého 210, Rajec');
  assert.equal(calls[0].args.p_quote.customer.estimated_realization_date,undefined);
  q.estimated_realization_date='';await window.SpektraDB.saveQuote(q,'clear-realization-date');

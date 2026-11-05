@@ -26,8 +26,8 @@ if(quote){
  const h=harness(),c=h.context;c.SpektraQuoteStorage={uuid:()=>require('node:crypto').randomUUID()};
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/quote-materials.js'),'utf8'),c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/quote-assemblies.js'),'utf8'),c);
  c.current=null;c.startWizard=()=>c.current={status:'draft',customer:{},items:[],optional_services:{},material_edits:{}};c.recalcQuoteTotalsFromItems=()=>{};c.openQuoteRows=()=>{};
- h.request('prefill',{customer:{name:'Test'},job:{id:'j',number:'S-1',title:'Servis',costing:[{id:'1',stockId:'5',code:'P01',kind:'material',name:'Diel',unit:'ks',qty:2,sale:10,cost:6,vat:23}]}});await h.button.onclick();
- assert.equal(h.messages.length,1,h.elements[2].textContent);assert.equal(c.current.items[0].price,10);assert.equal(c.current.items[0].pohoda_code,'P01');assert.equal(c.current.system_type,'service');
+ h.request('prefill',{customer:{id:'customer-id',name:'Test',phone:'0900123456',address:'Rajec 1'},job:{address:'Zilina 2',id:'j',number:'S-1',title:'Servis',costing:[{id:'1',stockId:'5',code:'P01',kind:'material',name:'Diel',unit:'ks',qty:2,sale:10,cost:6,vat:23}]}});await h.button.onclick();
+ assert.equal(h.messages.length,1,h.elements[2].textContent);assert.equal(c.current.items[0].price,10);assert.equal(c.current.items[0].pohoda_code,'P01');assert.equal(c.current.system_type,'service');assert.equal(c.current.remote_customer_id,'customer-id');assert.equal(c.current.customer.phone,'0900123456');assert.equal(c.current.customer.address,'Rajec 1');assert.equal(c.current.customer.realization_address,'Zilina 2');assert.equal(c.current.service_job_id,'j');
  });
 }else{
  test('RS2 prefill maps device scenario and contact but never fabricates technical measurements',async()=>{
