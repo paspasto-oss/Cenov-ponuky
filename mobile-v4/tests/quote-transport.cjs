@@ -22,7 +22,7 @@ test('issued, server approved, legacy, included and duplicate guards',()=>{
  for(const status of ['approved','ready','sent']){const quote=q();quote.status=status;const before=JSON.stringify(quote);assert.equal(T.apply(quote,route),false);assert.equal(JSON.stringify(quote),before);}
  const quote=q();quote._server_status='approved';assert.equal(T.apply(quote,route),false);
  const legacy=q();legacy.items.push({name:'Doprava',role:'transport',unit:'km',qty:100,price:.8,cost:null});const before=JSON.stringify(legacy);assert.equal(T.apply(legacy,route),false);assert.equal(JSON.stringify(legacy),before);
- const included=q();A.init(included);A.metadata(included.items[0]).scenario_instance_id='s';included.material_edits.assemblies.scenarios=[{id:'s',covered_services:['transport']}];assert.equal(T.covered(included),true);assert.equal(T.apply(included,route),false);T.ensurePending(included);assert.equal(included.items.length,1);
+ const included=q();A.init(included);A.metadata(included.items[0]).scenario_instance_id='s';included.material_edits.assemblies.scenarios=[{id:'s',covered_services:['transport']}];assert.equal(T.covered(included),true);const itemsBefore=JSON.stringify(included.items);assert.equal(T.apply(included,route),true);T.ensurePending(included);assert.equal(JSON.stringify(included.items),itemsBefore);assert.equal(included.material_edits.transport.km,60);assert.equal(included.material_edits.transport.trips,3);
  const dup=q();dup.items.push({role:'transport'},{role:'transport'});assert.throws(()=>T.apply(dup,route,{explicit:true}));
 });
 test('missing hours stays unpriced and stores route for correction',()=>{
@@ -61,3 +61,9 @@ test('routing saves same draft and debounce discards superseded request',async()
  const c=browser();c.T.schedule();const old=c.run();c.env.current.customer.realization_address='Nová 33';c.T.schedule();c.resolve(route);await old;assert.equal(c.saves(),0);
 });
 test('address or labor changes invalidate old automatic price until route is refreshed',()=>{const quote=q();T.apply(quote,route);quote.customer.realization_address='Nová 33';T.invalidate(quote);assert.equal(quote.items.find(r=>A.kind(r)==='transport').price,null);T.apply(quote,route);const r=quote.items.find(r=>A.kind(r)==='transport');r.price=111;r.price_override=true;T.apply(quote,route);quote.customer.realization_address='Iná 44';T.invalidate(quote);assert.equal(quote.items.find(r=>A.kind(r)==='transport').price,111);});
+
+test('included transport calculates route and displays status without extra charge',async()=>{
+ const b=browser(),quote=b.env.current;A.init(quote);A.metadata(quote.items[0]).scenario_instance_id='s';quote.material_edits.assemblies.scenarios=[{id:'s',covered_services:['transport']}];
+ b.T.panel(quote);const before=JSON.stringify(quote.items);b.T.schedule(true);const pending=b.run();assert.match(b.T.panel(quote),/Počítam trasu/);b.resolve(route);await pending;
+ assert.equal(b.saves(),1);assert.equal(quote.material_edits.transport.km,60);assert.equal(JSON.stringify(quote.items),before);assert.match(b.T.panel(quote),/Trasa vypočítaná: 60 km/);assert.match(b.T.panel(quote),/Doprava je zahrnutá v montáži/);
+});

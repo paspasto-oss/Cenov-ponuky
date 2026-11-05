@@ -12,12 +12,12 @@ function covered(q){return (q.material_edits?.assemblies?.scenarios||[]).some(s=
 function hours(q){const explicit=q.material_edits?.transport?.man_hours;if(q.material_edits?.transport?.manual_hours&&explicit!=null)return number(explicit);const rows=(q.items||[]).filter(r=>A.kind(r)==='labor'&&['čh','h','hod','hod.'].includes(r.unit));return rows.length?rows.reduce((n,r)=>n+number(r.qty),0):null;}
 function apply(q,route,options={}){
  if(locked(q))return false;
- if(covered(q))return false;
+ const included=covered(q);
  const rows=(q.items||[]).filter(r=>A.kind(r)==='transport');
  if(rows.length>1)throw Error('Ponuka obsahuje viac dopr áv. Upravte ich v rozšírenom editore.'.replace('dopr áv','dopráv'));
  const old=rows[0],meta=old?A.metadata(old):{};
  // Never migrate legacy prices or manual overrides implicitly.
- if(old&&!meta.transport_auto&&!options.explicit)return false;
+ if(!included&&old&&!meta.transport_auto&&!options.explicit)return false;
  const saved=q.material_edits?.transport||{};
  const km=options.km!==undefined?number(options.km):saved.manual_km?number(saved.km):number(route.round_trip_km);
  const crew=options.crew??saved.crew??2,manHours=options.man_hours??hours(q);
@@ -30,6 +30,7 @@ function apply(q,route,options={}){
  const preservedTotal=preserve?round(number(old.price)*number(old.qty)):null;
  const data={...saved,route,km,trips:count,crew,man_hours:manHours,address:address(q),manual_hours:options.man_hours!==undefined||saved.manual_hours===true,manual_km:options.km!==undefined||saved.manual_km===true,manual_trips:options.trips!==undefined||saved.manual_trips===true};
  A.init(q);q.material_edits.transport=data;
+ if(included)return true;
  let row=q.items.find(r=>A.kind(r)==='transport');
  if(!row){const g=A.createGroup(q,{name:'Doprava',kind:'transport'});A.addRows(q,g.id,[{name:'Doprava',role:'transport',qty:1,unit:'súb.',price:0,cost:null,visible:true,stored_metadata:{quote_assembly:{kind:'transport',singleton_key:'transport',origin:'manual',transport_auto:true}}}]);row=q.items.find(r=>A.kind(r)==='transport');}
  row.qty=1;row.unit='súb.';row.name='Doprava'+(route.approximate?' (orientačne do stredu obce)':'')+' – '+km+' km tam aj späť'+(count==null?' (doplňte výjazdy)':' × '+count+' výjazdov');
@@ -55,9 +56,9 @@ let timer,request=0,last='',message='',busy=false,ownerId='';
 const route=router(addr=>root.SpektraDB.routeTransport(addr));
 function active(){return typeof current!=='undefined'?current:null;}
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-api.panel=function(q){if(ownerId!==q.id){ownerId=q.id;message='';}const d=q.material_edits?.transport||{},h=hours(q);return '<div class="wbTransport"><strong>Doprava</strong><p role="status" aria-live="polite">'+esc(covered(q)?'Doprava je zahrnutá v montáži.':message||(d.route?'Trasa vypočítaná: '+d.km+' km. '+(d.trips==null?'Doplňte človekohodiny alebo výjazdy.':''):'Trasa sa určí z adresy realizácie.'))+'</p><div class="wbGrid"><label>Človekohodiny <input data-transport="man_hours" inputmode="decimal" value="'+esc(h??'')+'"></label><label>Montéri <input data-transport="crew" inputmode="numeric" value="'+esc(d.crew??2)+'"></label><label>Spiatočné km (ručná korekcia) <input data-transport="km" inputmode="decimal" value="'+esc(d.km??'')+'"></label><label>Výjazdy (ručná korekcia) <input data-transport="trips" inputmode="numeric" value="'+esc(d.trips??'')+'"></label></div><button type="button" class="btn ghost" data-transport-retry>Prepočítať trasu</button><button type="button" class="btn ghost" data-transport-reset>Obnoviť automatické km a výjazdy</button><button type="button" class="btn ghost" data-transport-price>Obnoviť automatickú cenu</button></div>';};
+api.panel=function(q){if(ownerId!==q.id){ownerId=q.id;message='';}const d=q.material_edits?.transport||{},h=hours(q);return '<div class="wbTransport"><strong>Doprava</strong><p role="status" aria-live="polite">'+esc((covered(q)?'Doprava je zahrnutá v montáži. ':'')+(message||(d.route?'Trasa vypočítaná: '+d.km+' km. '+(d.trips==null?'Doplňte človekohodiny alebo výjazdy.':''):'Trasa sa určí z adresy realizácie.')))+'</p><div class="wbGrid"><label>Človekohodiny <input data-transport="man_hours" inputmode="decimal" value="'+esc(h??'')+'"></label><label>Montéri <input data-transport="crew" inputmode="numeric" value="'+esc(d.crew??2)+'"></label><label>Spiatočné km (ručná korekcia) <input data-transport="km" inputmode="decimal" value="'+esc(d.km??'')+'"></label><label>Výjazdy (ručná korekcia) <input data-transport="trips" inputmode="numeric" value="'+esc(d.trips??'')+'"></label></div><button type="button" class="btn ghost" data-transport-retry>Prepočítať trasu</button><button type="button" class="btn ghost" data-transport-reset>Obnoviť automatické km a výjazdy</button><button type="button" class="btn ghost" data-transport-price>Obnoviť automatickú cenu</button></div>';};
 function paint(){root.SpektraQuoteWorkbench?.render();root.SpektraQuickQuote?.render?.();}
-api.schedule=function(force=false){const q=active();if(!q||locked(q)||covered(q)||!(q.items||[]).length)return;
+api.schedule=function(force=false){const q=active();if(!q||locked(q)||!(q.items||[]).length)return;
  const existing=q.items.filter(r=>A.kind(r)==='transport');if(existing.some(r=>!A.metadata(r).transport_auto))return;
  const key=JSON.stringify([q.id,address(q),hours(q),q.material_edits?.transport?.crew]);if(!force&&last===key)return;last=key;
  const token=++request;const scheduled=q;clearTimeout(timer);timer=setTimeout(async()=>{const owner=active();if(owner!==scheduled||locked(owner))return;const addr=address(owner),snapshot=JSON.stringify([owner.items,owner.material_edits]);message='Počítam trasu…';busy=true;paint();
