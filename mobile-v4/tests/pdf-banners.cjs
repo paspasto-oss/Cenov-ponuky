@@ -55,7 +55,7 @@ test('image URL is safely escaped and asset identity ignores only query/fragment
 test('bundled WebP exists with the reviewed checksum and correct format',()=>{
   const b=fs.readFileSync(path.join(__dirname,'../assets/pdf-banners/default-offer.webp'));
   assert.equal(b.subarray(0,4).toString(),'RIFF');assert.equal(b.subarray(8,12).toString(),'WEBP');
-  assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex'),'2bd40d561d7d108906129ae11f700e3c5974af53f569f42542565d4be367ab33');
+  assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex'),'805d7ce7bacedce643d0b656c7a309ef69a903f09ad6cea27c27c59ef474b6c6');
 });
 test('presentation template uses precomposed header and strict PDF loading',()=>{
   assert.ok(html.includes('SpektraPdfBanners.artworkHtml(bannerUrl)'));
@@ -91,7 +91,7 @@ test('nerez distribution is recognized within ZTI and other assemblies, not inci
   assert.equal(api.type({category:'heat_pump',items:[{name:'Nerezové potrubie'}]}),'heatpump');
   assert.equal(api.type({category:'zti',items:[{name:'Nerezový filter'}]}),'zti');
 });
-test('presentation header renders all trade labels with local images and existing logo',()=>{
+test('presentation header renders all trade labels with local images and the Si logo',()=>{
   const start=html.indexOf('  const bannerType=getPdfBannerType();',html.indexOf('function offerHtmlPresentation(){'));
   const end=html.indexOf('  const benefits=',start);
   for(const [category,label] of Object.entries({zti:'Zdravotechnické inštalácie',floor_heating:'Podlahové kúrenie',stainless_pipes:'Nerezové potrubné rozvody',water_heater:'Ohrev vody',recovery:'Lokálna rekuperácia'})){
@@ -99,6 +99,7 @@ test('presentation header renders all trade labels with local images and existin
     const out=vm.runInNewContext(html.slice(start,end)+'\nbannerHtml',{current:{category,pdf_banner_mode:'auto'},bannerUrl,getPdfBannerType:()=>api.type({category}),SpektraPdfBanners:api,esc:x=>x});
     assert.ok(out.includes(label));assert.ok(out.includes(bannerUrl));
     assert.ok(out.includes('SPEKTRA'));assert.ok(out.includes('height:58mm'));
-    assert.equal((out.match(/<img /g)||[]).length,1);
+    assert.ok(out.includes('HVAC SOLUTIONS'));assert.ok(out.includes('data:image/svg+xml'));
+    assert.equal((out.match(/<img /g)||[]).length,2); // fotka + znak loga
   }
 });

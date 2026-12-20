@@ -6,7 +6,7 @@ Automatic selection is defined by `js/pdf-banners.js` and used by `getPdfBannerU
 - `airconditioning.jpg`: air conditioners (existing banner unchanged).
 - `gas-boiler.jpg`: gas boilers (existing banner unchanged).
 - `biomass.jpg`: pellet / biomass boilers (existing banner unchanged).
-- `default-offer.webp`: user-approved universal artwork, 1500 × 500 (3:1), optimized from the supplied 2172 × 724 PNG. Includes the SPEKTRA INSTALL logo and the exact approved wording: **Riešenie na mieru** / **Vykurovanie · úsporné · overené**.
+- `default-offer.webp`: user-approved universal artwork, 1500 × 500 (3:1), optimized from the supplied 2172 × 724 PNG. Includes the SPEKTRA INSTALL logo (since 2026-12-20 the new Si mark with HVAC SOLUTIONS; only the logo area was replaced, photo and wording unchanged) and the exact approved wording: **Riešenie na mieru** / **Vykurovanie · úsporné · overené**.
 
 New original illustrative installation images (built-in imagegen, 2026-10-11), stored locally as JPEG:
 

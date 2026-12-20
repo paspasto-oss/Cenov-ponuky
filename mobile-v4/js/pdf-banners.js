@@ -1,7 +1,7 @@
 /* Presentation header selection. This is read-only: no stock/quote mutations. */
 (function(root){
   'use strict';
-  const universal='assets/pdf-banners/default-offer.webp?v=20261005-universal1';
+  const universal='assets/pdf-banners/default-offer.webp?v=20261220-si-logo';
   const defaults=Object.freeze({
     heatpump:'assets/pdf-banners/heatpump.jpg',
     airconditioning:'assets/pdf-banners/airconditioning.jpg',
