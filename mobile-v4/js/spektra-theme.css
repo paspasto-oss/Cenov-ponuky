@@ -1,0 +1,17 @@
+/* Spektra · spoločná téma pre všetky agendy (Spektra Servis, Cenové ponuky, RS2, SPP, Príjmový doklad).
+   Pravidlá platia iba v režime Spektra: <html class="in-spektra">, ktorý zapína spektra-theme.js
+   (adresa s ?spektra=1 alebo aplikácia vložená v Spektra Servis). Samostatne otvorená aplikácia sa nemení.
+   Pôvodná kópia: Spektra-Servis/docs/spektra-theme.css — pri zmene upravte ju a skopírujte do ostatných repozitárov. */
+html.in-spektra{
+ --sp-bg:#f3f6f8;--sp-paper:#fff;--sp-ink:#173247;--sp-muted:#607183;--sp-line:#dce5ed;--sp-field:#cfd9e2;
+ --sp-red:#c20000;--sp-red-dark:#990000;--sp-red-soft:#fff1f2;--sp-green:#28775c;--sp-blue:#00539b;
+ --sp-radius:13px;--sp-btn-radius:10px;--sp-font:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+html.in-spektra body{background:var(--sp-bg)}
+/* Písmo, polia a tlačidlá nastavuje každá agenda len vo svojich formulároch (pozri jej spektra-mode.css),
+   aby sa nezmenili dokumenty, náhľady ani PDF. */
+/* Spoločné triedy, ktoré môže agenda priradiť svojim prvkom. */
+html.in-spektra .sp-primary{background:var(--sp-red)!important;border-color:var(--sp-red)!important;color:#fff!important;border-radius:var(--sp-btn-radius)!important;font-weight:650}
+html.in-spektra .sp-secondary{background:#fff!important;border:1px solid #dce1e7!important;color:var(--sp-ink)!important;border-radius:var(--sp-btn-radius)!important;font-weight:650}
+html.in-spektra .sp-card{background:var(--sp-paper)!important;border:1px solid var(--sp-line)!important;border-radius:var(--sp-radius)!important;box-shadow:none!important}
+html.in-spektra .sp-hide{display:none!important}

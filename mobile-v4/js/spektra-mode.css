@@ -1,0 +1,30 @@
+/* Cenové ponuky v režime Spektra (html.in-spektra): rovnaké farby, tlačidlá a lišty ako Spektra Servis.
+   Mimo režimu Spektra sa nič nemení. PDF a náhľady dokumentov majú vlastné farby v theme.css a ostávajú bez zmeny. */
+html.in-spektra{--bg:#f3f6f8;--p:#fff;--p2:#f6f8fa;--line:#dce5ed;--t:#173247;--m:#607183;--r:#c20000;--r2:#d82323;--b:#173247;--theme-primary:#c20000;--theme-accent:#c20000;--theme-selected:#fff1f2;--theme-hover:#f6f8fa;--theme-control:#dce1e7;color-scheme:light}
+html.in-spektra body{background:#f3f6f8}
+html.in-spektra .themeToggle{display:none}
+html.in-spektra .card{background:#fff;border:1px solid #dce5ed;border-radius:13px;box-shadow:none}
+html.in-spektra .btn{background:#c20000;color:#fff;border:1px solid #c20000;border-radius:10px;font-weight:650}
+html.in-spektra .btn:hover{background:#990000}
+html.in-spektra .btn.primary{background:#c20000;border-color:#c20000}
+html.in-spektra .btn.ghost{background:#fff;border:1px solid #dce1e7;color:#173247}
+html.in-spektra .btn.ghost:hover{background:#f6f8fa}
+html.in-spektra .btn.green{background:#28775c;border-color:#28775c}
+html.in-spektra .big{background:#fff;border:1px solid #dce1e7;border-radius:13px}
+html.in-spektra .big.primary{background:#c20000;border-color:#c20000;color:#fff}
+html.in-spektra .big.primary small{color:#ffe1e1}
+html.in-spektra .pill{background:#fff;border-color:#dce5ed;color:#607183}
+html.in-spektra .logo{border-color:#c20000}
+html.in-spektra .notice{background:#fefbf3;border-color:#f2e8d0;color:#756445}
+/* Lišta agendy ponúk: biela, aktívna položka a „Nová ponuka“ v červenej ako v Spektre. */
+html.in-spektra .homeToolbar,html.in-spektra body>.homeToolbar{background:#fff;border-color:#dce5ed}
+html.in-spektra .homeToolbar .homeToolbarButton{background:#fff;border:1px solid #dce1e7;color:#283748;border-radius:10px;font-weight:650}
+html.in-spektra .homeToolbar .homeToolbarButton:hover{background:#f6f8fa;color:#173247}
+html.in-spektra .homeToolbar .homeToolbarButton[aria-current="page"]{background:#173247;border-color:#173247;color:#fff}
+html.in-spektra .homeToolbar .homeToolbarButton[data-home-action="newQuote"]{background:#c20000;border-color:#c20000;color:#fff}
+html.in-spektra .homeToolbarMenu{border-color:#dce5ed}
+html.in-spektra .nav{background:#fff;border-top:1px solid #dce5ed}
+html.in-spektra .nav button{color:#5b6b7c}
+/* Vo vnútri Spektra Servis: názov agendy ukazuje Spektra, vlastné logo netreba. */
+html.in-spektra-frame .brand .logo,html.in-spektra-frame .brand>div:not(.activeContext){display:none}
+html.in-spektra-frame .appStickyHeader{box-shadow:0 1px 0 #dce5ed}

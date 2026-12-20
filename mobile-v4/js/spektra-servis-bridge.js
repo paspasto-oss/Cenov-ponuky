@@ -1,7 +1,7 @@
 /* Explicit, one-use handoff. Never sends auth tokens or writes source records. */
 (function(){
  'use strict';
- const origin='https://spektra-servis.vercel.app',nonce=new URL(location.href).searchParams.get('spektraBridge'),peer=window.opener;
+ const origin='https://spektra-servis.vercel.app',nonce=new URL(location.href).searchParams.get('spektraBridge'),peer=window.opener||(window.parent!==window?window.parent:null);
  if(!peer||!nonce||!/^[-a-f0-9]{36}$/.test(nonce))return;
  let request=null,used=false;
  const box=document.createElement('section');box.style.cssText='position:sticky;top:0;z-index:99999;background:#fff0f0;border:2px solid #c20000;padding:14px;font:15px Arial;color:#222';
