@@ -33,6 +33,17 @@ html.in-spektra .appStickyHeader{background:var(--sp-bg)}
 html.in-spektra .nav{background:var(--sp-paper);border-top:1px solid var(--sp-line)}
 html.in-spektra .nav button{color:var(--sp-muted)}
 html.in-spektra .quoteBackBar{background:var(--sp-paper);border-color:var(--sp-line)}
+/* Zjednotenie s ostatnými agendami: kroky, nadpisy, popisy polí a karty volieb. */
+html.in-spektra .step{background:var(--sp-line)}
+html.in-spektra .step.on{background:var(--sp-red)}
+html.in-spektra .progress{background:var(--sp-line)}
+html.in-spektra .bar{background:var(--sp-red)}
+html.in-spektra .wrap h1{font-size:24px;letter-spacing:-.5px;color:var(--sp-ink)}
+html.in-spektra .wrap h2{font-size:17px;color:var(--sp-ink)}
+html.in-spektra .wrap .field label,html.in-spektra .wrap label{font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+html.in-spektra .wrap :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:44px;border-radius:8px}
+html.in-spektra .btn{min-height:44px;font-size:14px}
+html.in-spektra .stats>div,html.in-spektra .stat{background:var(--sp-paper);border-color:var(--sp-line)}
 /* Vo vnútri Spektra Servis: názov agendy ukazuje Spektra, vlastné logo netreba. */
 html.in-spektra-frame .brand .logo,html.in-spektra-frame .brand>div:not(.activeContext){display:none}
 html.in-spektra-frame .appStickyHeader{box-shadow:0 1px 0 var(--sp-line)}
