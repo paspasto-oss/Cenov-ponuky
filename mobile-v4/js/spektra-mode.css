@@ -1,0 +1,50 @@
+/* Cenové ponuky v režime Spektra (html.in-spektra): rovnaké farby, tlačidlá a lišty ako Spektra Servis,
+   vo svetlom aj tmavom vzhľade (html[data-theme]). Mimo režimu Spektra sa nič nemení.
+   PDF a náhľady dokumentov majú vlastné farby v theme.css a ostávajú svetlé. */
+@media screen{
+html.in-spektra{--bg:var(--sp-bg);--p:var(--sp-paper);--p2:var(--sp-paper-2);--line:var(--sp-line);--t:var(--sp-ink);--m:var(--sp-muted);--r:#c20000;--r2:#d82323;--b:var(--sp-ink);--theme-primary:#c20000;--theme-accent:var(--sp-accent-text);--theme-selected:var(--sp-red-soft);--theme-hover:var(--sp-hover);--theme-control:var(--sp-btn-line)}
+html.in-spektra:not([data-theme="dark"]){color-scheme:light}
+html.in-spektra body{background:var(--sp-bg);color:var(--sp-ink)}
+html.in-spektra .themeToggle{display:none}
+html.in-spektra .card{background:var(--sp-paper);border:1px solid var(--sp-line);border-radius:13px;box-shadow:none;color:var(--sp-ink)}
+html.in-spektra .btn{background:var(--sp-red);color:#fff;border:1px solid var(--sp-red);border-radius:10px;font-weight:650}
+html.in-spektra .btn:hover{background:var(--sp-red-dark)}
+html.in-spektra .btn.primary{background:var(--sp-red);border-color:var(--sp-red)}
+html.in-spektra .btn.ghost{background:var(--sp-paper);border:1px solid var(--sp-btn-line);color:var(--sp-ink)}
+html.in-spektra .btn.ghost:hover{background:var(--sp-hover)}
+html.in-spektra .btn.green{background:var(--sp-green);border-color:var(--sp-green)}
+html.in-spektra .big{background:var(--sp-paper);border:1px solid var(--sp-btn-line);border-radius:13px;color:var(--sp-ink)}
+html.in-spektra .big small{color:var(--sp-muted)}
+html.in-spektra .big.primary{background:var(--sp-red);border-color:var(--sp-red);color:#fff}
+html.in-spektra .big.primary small{color:#ffe1e1}
+html.in-spektra .pill{background:var(--sp-paper);border-color:var(--sp-line);color:var(--sp-muted)}
+html.in-spektra .logo{border-color:var(--sp-red)}
+html.in-spektra .notice{background:var(--sp-note-bg);border-color:var(--sp-note-line);color:var(--sp-note-ink)}
+html.in-spektra .wrap :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--sp-paper);color:var(--sp-ink);border-color:var(--sp-field)}
+html.in-spektra .wrap :is(label,h1,h2,h3){color:var(--sp-ink)}
+/* Lišta agendy ponúk: aktívna položka a „Nová ponuka“ ako v Spektre. */
+html.in-spektra .homeToolbar,html.in-spektra body>.homeToolbar{background:var(--sp-paper);border-color:var(--sp-line)}
+html.in-spektra .homeToolbar .homeToolbarButton{background:var(--sp-paper);border:1px solid var(--sp-btn-line);color:var(--sp-ink);border-radius:10px;font-weight:650}
+html.in-spektra .homeToolbar .homeToolbarButton:hover{background:var(--sp-hover);color:var(--sp-ink)}
+html.in-spektra .homeToolbar .homeToolbarButton[aria-current="page"]{background:var(--sp-selected-bg);border-color:var(--sp-selected-bg);color:var(--sp-selected-fg)}
+html.in-spektra .homeToolbar .homeToolbarButton[data-home-action="newQuote"]{background:var(--sp-red);border-color:var(--sp-red);color:#fff}
+html.in-spektra .homeToolbarMenu{background:var(--sp-paper);border-color:var(--sp-line)}
+html.in-spektra .appStickyHeader{background:var(--sp-bg)}
+html.in-spektra .nav{background:var(--sp-paper);border-top:1px solid var(--sp-line)}
+html.in-spektra .nav button{color:var(--sp-muted)}
+html.in-spektra .quoteBackBar{background:var(--sp-paper);border-color:var(--sp-line)}
+/* Zjednotenie s ostatnými agendami: kroky, nadpisy, popisy polí a karty volieb. */
+html.in-spektra .step{background:var(--sp-line)}
+html.in-spektra .step.on{background:var(--sp-red)}
+html.in-spektra .progress{background:var(--sp-line)}
+html.in-spektra .bar{background:var(--sp-red)}
+html.in-spektra .wrap h1{font-size:24px;letter-spacing:-.5px;color:var(--sp-ink)}
+html.in-spektra .wrap h2{font-size:17px;color:var(--sp-ink)}
+html.in-spektra .wrap .field label,html.in-spektra .wrap label{font-size:12.5px;font-weight:600;color:var(--sp-muted)}
+html.in-spektra .wrap :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select){min-height:44px;border-radius:8px}
+html.in-spektra .btn{min-height:44px;font-size:14px}
+html.in-spektra .stats>div,html.in-spektra .stat{background:var(--sp-paper);border-color:var(--sp-line)}
+/* Vo vnútri Spektra Servis: názov agendy ukazuje Spektra, vlastné logo netreba. */
+html.in-spektra-frame .brand .logo,html.in-spektra-frame .brand>div:not(.activeContext){display:none}
+html.in-spektra-frame .appStickyHeader{box-shadow:0 1px 0 var(--sp-line)}
+}

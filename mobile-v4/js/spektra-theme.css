@@ -1,0 +1,25 @@
+/* Spektra · spoločná téma pre všetky agendy (Spektra Servis, Cenové ponuky, RS2, SPP, Príjmový doklad).
+   Pravidlá platia iba v režime Spektra: <html class="in-spektra">, ktorý zapína spektra-theme.js
+   (adresa s ?spektra=1 alebo aplikácia vložená v Spektra Servis). Samostatne otvorená aplikácia sa nemení.
+   Svetlý/tmavý vzhľad určuje Spektra Servis: <html data-theme="light|dark">.
+   Pôvodná kópia: Spektra-Servis/docs/spektra-theme.css — pri zmene upravte ju a skopírujte do ostatných repozitárov. */
+html.in-spektra{
+ --sp-bg:#f3f6f8;--sp-paper:#fff;--sp-paper-2:#f6f8fa;--sp-ink:#173247;--sp-muted:#607183;--sp-line:#dce5ed;--sp-field:#cfd9e2;--sp-btn-line:#dce1e7;
+ --sp-hover:#f6f8fa;--sp-red:#c20000;--sp-red-dark:#990000;--sp-red-soft:#fff1f2;--sp-accent-text:#c20000;--sp-green:#28775c;--sp-blue:#00539b;
+ --sp-selected-bg:#173247;--sp-selected-fg:#fff;--sp-note-bg:#fefbf3;--sp-note-line:#f2e8d0;--sp-note-ink:#756445;
+ --sp-radius:13px;--sp-btn-radius:10px;--sp-font:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+html.in-spektra[data-theme="dark"]{
+ color-scheme:dark;
+ --sp-bg:#1c2225;--sp-paper:#212a33;--sp-paper-2:#26303a;--sp-ink:#e6edf3;--sp-muted:#aab6c2;--sp-line:#3d4852;--sp-field:#46525e;--sp-btn-line:#46525e;
+ --sp-hover:#2a3540;--sp-red-soft:#2c1a1c;--sp-accent-text:#ff6b6b;--sp-blue:#9cc8ff;
+ --sp-selected-bg:#e6edf3;--sp-selected-fg:#173247;--sp-note-bg:#2a2619;--sp-note-line:#574f3c;--sp-note-ink:#e2d6bc;
+}
+html.in-spektra body{background:var(--sp-bg)}
+/* Písmo, polia a tlačidlá nastavuje každá agenda len vo svojich formulároch (pozri jej spektra-mode.css),
+   aby sa nezmenili dokumenty, náhľady ani PDF – tie ostávajú svetlé aj v tmavom režime. */
+/* Spoločné triedy, ktoré môže agenda priradiť svojim prvkom. */
+html.in-spektra .sp-primary{background:var(--sp-red)!important;border-color:var(--sp-red)!important;color:#fff!important;border-radius:var(--sp-btn-radius)!important;font-weight:650}
+html.in-spektra .sp-secondary{background:var(--sp-paper)!important;border:1px solid var(--sp-btn-line)!important;color:var(--sp-ink)!important;border-radius:var(--sp-btn-radius)!important;font-weight:650}
+html.in-spektra .sp-card{background:var(--sp-paper)!important;border:1px solid var(--sp-line)!important;border-radius:var(--sp-radius)!important;box-shadow:none!important}
+html.in-spektra .sp-hide{display:none!important}
