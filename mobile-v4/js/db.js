@@ -537,7 +537,7 @@ window.SpektraDB = (() => {
   async function ensureInspectionCustomer(i) {
     const c=i.customer||{};
     const {data,error}=await client.rpc('resolve_customer',{
-      payload:{name:c.name||'Bez mena',phone:c.phone||'',email:c.email||'',address:c.address||i.site_address||'',notes:c.notes||'',source_app:'obhliadky'},
+      payload:{name:c.name||'Bez mena',phone:c.phone||'',email:c.email||'',address:i.contact_address||c.address||i.site_address||'',notes:c.notes||'',source_app:'obhliadky'},
       requested_id:i.customer_id||i.remote_customer_id||null
     });
     if(error)throw error;
@@ -588,7 +588,8 @@ window.SpektraDB = (() => {
       electrical:i.electrical||{},
       routes:i.routes||{},
       extra_work:Array.isArray(i.extra_work)?i.extra_work:[],
-      installation:{...(i.installation||{}),estimated_realization_date:window.SpektraRealizationDate.get(i)},
+      installation:{...(i.installation||{}),estimated_realization_date:window.SpektraRealizationDate.get(i),
+        service_job_id:i.service_job_id||null,service_job_number:i.service_job_number||null,contact_address:i.contact_address||''},
       checklist:i.checklist||{},
       notes:i.notes||null,
       inspected_at:i.inspected_at||null,
@@ -702,6 +703,12 @@ window.SpektraDB = (() => {
     return {...photo,signed_url:signed?.signedUrl||null};
   }
 
+  async function updateInspectionPhoto(photoId,values) {
+    if (!client || !user) throw new Error('Online databáza nie je prihlásená.');
+    const {error}=await client.from('inspection_photos').update({category:values.category||'other'}).eq('id',photoId);
+    if(error)throw error;
+  }
+
   async function deleteInspectionPhoto(photo) {
     if (!client || !user || !photo?.id) return;
     if(photo.storage_path){
@@ -747,5 +754,5 @@ window.SpektraDB = (() => {
     }
     return data;
   }
-  return { routeTransport, configured, init, signIn, signUp, signOut, isAuthenticated, getUser, getProfile, listStocks, upsertStocks, uploadProductImage, uploadQuoteImage, listPdfBanners, listCustomers, listQuotes, listQuoteLibrary, saveQuoteLibrary, nextQuoteNo, saveQuote, listInspections, saveInspection, uploadInspectionPhoto, deleteInspectionPhoto, linkInspectionQuote, deleteDraftInspection };
+  return { routeTransport, configured, init, signIn, signUp, signOut, isAuthenticated, getUser, getProfile, listStocks, upsertStocks, uploadProductImage, uploadQuoteImage, listPdfBanners, listCustomers, listQuotes, listQuoteLibrary, saveQuoteLibrary, nextQuoteNo, saveQuote, listInspections, saveInspection, uploadInspectionPhoto, updateInspectionPhoto, deleteInspectionPhoto, linkInspectionQuote, deleteDraftInspection };
 })();

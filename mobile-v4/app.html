@@ -30,13 +30,15 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <link rel="stylesheet" href="js/quote-material-editor.css?v=20261008-code1">
+<script src="js/quote-photos.js?v=20261223-foto1"></script>
+<script src="js/job-link.js?v=20261223-foto1"></script>
 <script src="js/quote-materials.js?v=20261026-unlock1"></script>
 <script src="js/quote-assemblies.js?v=20261026-unlock1"></script>
 <script src="js/hvac-scenarios.js?v=20261010-bundle1"></script>
 <script src="js/quote-row-output.js?v=20261011-transport-output1"></script>
 <script src="js/quote-workbench-output.js?v=20261026-header1"></script>
-<script src="js/quote-storage.js?v=20261026-unlock1"></script>
-<script src="js/db.js?v=20261105-sync1"></script>
+<script src="js/quote-storage.js?v=20261223-foto1"></script>
+<script src="js/db.js?v=20261223-foto1"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
@@ -438,6 +440,7 @@
     <button id="copyApprovedQuoteButton" type="button" class="btn ghost full hidden" style="margin-bottom:10px" onclick="copyQuoteForEditing()">+ Vytvoriť upraviteľnú kópiu</button>
     <div id="finalMaterialEditorSlot"></div>
     <div id="finalSummary" class="card"></div>
+    <div id="quotePhotosCard" class="card"></div>
     <div id="warrantyCard" class="card">
       <h2>Súhlas so zárukou</h2>
       <div class="sub">Zákazník potvrdí podmienku ročného servisu počas 5 rokov vlastným podpisom.</div>
@@ -784,6 +787,7 @@ function quoteStorage(){
     getRows:()=>quotes,setRows:value=>{quotes=value},getCurrent:()=>current,
     persist:()=>localStorage.setItem(QUOTES_KEY,JSON.stringify(quotes)),
     authenticated:()=>!!window.SpektraDB?.isAuthenticated(),
+    prepare:q=>SpektraQuotePhotos.uploadPending(q,current),
     send:(q,requestId)=>SpektraDB.saveQuote(q,requestId),
     onState:()=>{renderHome();renderQuoteStorageState()},
     onError:e=>{const el=document.getElementById('quoteSyncState');if(el)el.textContent='Miestne uloženie zlyhalo';console.error(e)}
@@ -849,6 +853,7 @@ function resetQuoteFilters(){
   renderHome();
 }
 function renderHome(){
+ window.SpektraJobLink?.report();
  document.getElementById('stAll').textContent=quotes.length;document.getElementById('stDraft').textContent=quotes.filter(q=>q.status==='draft'||q.status==='ready').length;document.getElementById('stSent').textContent=quotes.filter(q=>q.status==='sent').length;document.getElementById('stApproved').textContent=quotes.filter(q=>q.status==='approved').length;
  const box=document.getElementById('quoteList');if(!box)return;
  if(!quotes.length){box.innerHTML='<div class="sub" style="padding:18px;text-align:center">Zatiaľ bez uložených ponúk.</div>';const fc=document.getElementById('quoteFilterCount');if(fc)fc.textContent='Zobrazené 0 z 0';return}
@@ -862,7 +867,7 @@ function renderHome(){
      '<div class="quoteListBody"><b>'+esc(q.customer?.name||'Bez mena')+'</b><div class="quoteListDetails"><small>'+esc(date)+' · '+esc(q.customer?.address||'Bez adresy')+'</small>'+
      (SpektraRealizationDate.get(q)?'<small>CCA termín realizácie: '+esc(SpektraRealizationDate.format(q.estimated_realization_date))+'</small>':'')+'</div>'+
      '<div class="quoteListMeta"><span class="quoteListCode">'+esc(q.quote_no||'')+' · '+esc(labelCat(q.category))+' · '+esc(q.brand||'')+(q._sync_error?' · ⚠ sync':'')+'</span>'+SpektraQuoteSummary.html(q)+'</div></div>'+
-     '<div class="quoteListActions"><span class="badge '+esc(q.status)+'">'+labelStatus(q.status)+'</span><div class="quoteListActionButtons"><button class="btn small quoteEditBtn" type="button" data-quote-ref="'+ref+'">Otvoriť</button><button class="btn small quotePdfBtn" type="button" data-quote-ref="'+ref+'">PDF / Tlač</button></div></div>'+
+     '<div class="quoteListActions"><span class="badge '+esc(q.status)+'">'+labelStatus(q.status)+'</span><div class="quoteListActionButtons"><button class="btn small quoteEditBtn" type="button" data-quote-ref="'+ref+'">Otvoriť</button><button class="btn small quotePdfBtn" type="button" data-quote-ref="'+ref+'">PDF / Tlač</button><button class="btn small quotePhotosBtn" type="button" data-quote-ref="'+ref+'">Fotky'+(SpektraQuotePhotos.count(q)?' '+SpektraQuotePhotos.count(q):'')+'</button></div></div>'+
    '</div>';
  }).join('');
  box.querySelectorAll('.row[data-quote-ref]').forEach(row=>row.addEventListener('click',e=>{
@@ -872,6 +877,10 @@ function renderHome(){
  box.querySelectorAll('.quoteEditBtn').forEach(btn=>btn.addEventListener('click',e=>{
    e.stopPropagation();
    openQuote(btn.dataset.quoteRef);
+ }));
+ box.querySelectorAll('.quotePhotosBtn').forEach(btn=>btn.addEventListener('click',e=>{
+   e.stopPropagation();
+   openQuote(btn.dataset.quoteRef,true);SpektraQuotePhotos.reveal();
  }));
  box.querySelectorAll('.quotePdfBtn').forEach(btn=>btn.addEventListener('click',e=>{
    e.stopPropagation();
@@ -1006,7 +1015,7 @@ function nextBuilding(){
     alert('Zadaj platný dátum realizácie alebo nechaj pole prázdne.');return;
   }
   dateInput?.removeAttribute('aria-invalid');
-  current.customer={name,phone,email:s(document.getElementById('cEmail').value),address:addr,note:s(document.getElementById('cNote').value)};
+  current.customer={realization_address:current.customer?.realization_address||'',name,phone,email:s(document.getElementById('cEmail').value),address:addr,note:s(document.getElementById('cNote').value)};
   current.estimated_realization_date=date;
   renderExternalDhwTankPicker();go('step2');
 }
@@ -1020,7 +1029,7 @@ function nextOtherQuote(){
     alert('Zadaj platný dátum realizácie alebo nechaj pole prázdne.');return;
   }
   dateInput?.removeAttribute('aria-invalid');
-  current.customer={name,phone,email:s(document.getElementById('cEmail').value),address:addr,note:s(document.getElementById('cNote').value)};
+  current.customer={realization_address:current.customer?.realization_address||'',name,phone,email:s(document.getElementById('cEmail').value),address:addr,note:s(document.getElementById('cNote').value)};
   current.estimated_realization_date=date;
   selectCat('other');
   go('step3');
@@ -2330,7 +2339,7 @@ async function compressQuoteImage(file){
     const ctx=canvas.getContext('2d');
     ctx.fillStyle='#ffffff';ctx.fillRect(0,0,w,h);
     ctx.drawImage(img,0,0,w,h);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84));
+    const blob=SpektraQuotePhotos.jpegBlob(canvas,0.84);
     if(!blob)throw new Error('Obrázok sa nepodarilo spracovať.');
     return new File([blob],(file.name||'image').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
   }finally{
@@ -2354,7 +2363,8 @@ async function handlePdfImages(files){
   try{
     current.pdf_images_enabled=true;
     current.pdf_images_user_disabled=false;
-    for(const file of Array.from(files)){
+    const {list:allowed,skipped}=SpektraQuotePhotos.allow(current,files);
+    for(const file of allowed){
       if(status)status.textContent='Spracúvam '+file.name+'…';
       const compressed=await compressQuoteImage(file);
       let url='',path='';
@@ -2374,6 +2384,7 @@ async function handlePdfImages(files){
     }
     renderQuoteImageUI();
     await upsertCurrent();
+    if(skipped)alert('Ponuka môže mať najviac '+SpektraQuotePhotos.LIMIT+' vlastných fotografií. Nepridané: '+skipped+'.');
   }catch(e){
     console.error(e);
     if(status)status.textContent='Chyba obrázka: '+e.message;
@@ -2944,6 +2955,7 @@ function renderFinal(){
  if(!current)return;
  if(typeof renderQuoteMaterialEditor==='function')renderQuoteMaterialEditor();
  syncPdfTemplateUI();
+ window.SpektraQuotePhotos?.render();
  const locked=isQuotePriceLocked();
  const priceLockNotice=document.getElementById('approvedPriceNotice');if(priceLockNotice)priceLockNotice.classList.toggle('hidden',!locked);
  const editButton=document.getElementById('editQuoteRowsButton');if(editButton)editButton.classList.toggle('hidden',locked);
@@ -3546,6 +3558,7 @@ function offerHtmlPresentation(){
       (current.customer?.note
         ?'<div data-pdf-note style="margin-top:4mm;padding:3mm;background:#f8fafb;border-left:2px solid #c20000;font-size:8px">'+esc(current.customer.note)+'</div>'
         :'')+
+      SpektraQuotePhotos.pdfHtml(current)+
       (assembled&&!isTradeQuote(current)?'<div style="margin-top:12px;font-size:9px"><b>'+esc(SPEKTRA_WARRANTY)+'</b></div>':'')+
       (isTradeQuote(current)?'':warrantyConsentHtml(true))+
       (assembled?SpektraQuoteWorkbenchOutput.renderAppendix(current,{model:outputModel,layout:'presentation',formatMoney:eur}):'')+
@@ -4048,10 +4061,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncQuotes
 <script src="js/quote-material-editor.js?v=20261008-code1"></script>
 <script src="js/quote-transport.js?v=20261105-route2"></script>
 <script src="js/quote-workbench.js?v=20261011-route1"></script>
-<script src="js/inspections.js?v=20261025-contacts1"></script>
+<script src="js/inspections.js?v=20261223-foto1"></script>
 <script src="js/home-toolbar.js?v=20261011-route1"></script>
 <script src="js/contacts.js?v=20261105-sync1"></script>
-<script src="js/spektra-servis-bridge.js?v=20261105-sync1"></script>
+<script src="js/spektra-servis-bridge.js?v=20261223-foto1"></script>
 <script>
 /* Select the existing value once on entry; subsequent clicks can position the caret. */
 (() => {

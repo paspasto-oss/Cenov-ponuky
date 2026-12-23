@@ -9,6 +9,9 @@
   const PHOTO_STORE='photos';
   const PHOTO_PREVIEW_MAX=1600;
   const PHOTO_PREVIEW_QUALITY=0.72;
+  const PHOTO_THUMB_MAX=480; // malý náhľad v pamäti prehliadača; originál je v IndexedDB
+  const PHOTO_RECOMMENDED=3;
+  const PHOTO_LIMIT=6;
   const ZTI_PIPE_CLIPS_PER_M=2;
   const ZTI_LABOR_RULES={
     base_mh:1.5,
@@ -44,7 +47,8 @@
     ['outdoor_unit','Miesto nového zariadenia'],
     ['electrical_panel','Rozvádzač'],
     ['pipe_route','Trasa potrubia'],
-    ['nameplate','Výrobný štítok']
+    ['nameplate','Výrobný štítok'],
+    ['other','Iné / bez popisu']
   ];
   const EXTRA_WORK=[
     ['demolition','Demontáž starého zariadenia'],
@@ -65,6 +69,9 @@
   let active=null;
   let step=1;
   let busy=false;
+  let photoBusy=false;
+  let cacheWarned=false;
+  let saveTail=Promise.resolve();
   let stockSearchResults=[];
   let stockSearchTimer=null;
   let manualStockSearch={index:-1,results:[]};
@@ -85,7 +92,16 @@
     try{return JSON.parse(localStorage.getItem(CACHE_KEY)||'[]')}catch(_){return []}
   }
   function storeCache(){
-    try{localStorage.setItem(CACHE_KEY,JSON.stringify(rows))}catch(e){console.warn('Inspection cache write failed',e)}
+    const write=()=>localStorage.setItem(CACHE_KEY,JSON.stringify(rows));
+    try{write();cacheWarned=false}catch(_){
+      // Uvoľni miesto: náhľady fotiek, ktoré už sú na serveri, sa dajú načítať znova.
+      rows=rows.map(r=>({...r,photos:(r.photos||[]).map(p=>p.storage_path?{...p,local_preview_url:null}:p)}));
+      try{write();cacheWarned=false}catch(e){
+        console.warn('Inspection cache write failed',e);
+        if(!cacheWarned){cacheWarned=true;alert('Pamäť tohto zariadenia je plná a posledná zmena obhliadky sa neuložila. Pripojte sa na internet, prihláste sa a synchronizujte obhliadky; okno zatiaľ nezatvárajte.')}
+      }
+    }
+    window.SpektraJobLink?.report();
   }
   function saveLocal(i){
     i.updated_local=Date.now();
@@ -151,11 +167,15 @@
   }
   async function makePhotoPreview(file){
     const canvas=await imageFileToCanvas(file);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',PHOTO_PREVIEW_QUALITY));
+    const blob=SpektraQuotePhotos.jpegBlob(canvas,PHOTO_PREVIEW_QUALITY);
     if(!blob)throw new Error('Náhľad fotky sa nepodarilo vytvoriť.');
     const base=String(file.name||'foto.jpg').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._-]/g,'_');
     const previewFile=new File([blob],base+'_nahlad.jpg',{type:'image/jpeg'});
-    return {file:previewFile,dataUrl:canvas.toDataURL('image/jpeg',0.55),width:canvas.width,height:canvas.height};
+    const scale=Math.min(1,PHOTO_THUMB_MAX/Math.max(canvas.width,canvas.height));
+    const thumb=document.createElement('canvas');
+    thumb.width=Math.max(1,Math.round(canvas.width*scale));thumb.height=Math.max(1,Math.round(canvas.height*scale));
+    thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+    return {file:previewFile,dataUrl:thumb.toDataURL('image/jpeg',0.6),width:canvas.width,height:canvas.height};
   }
   function newInspection(){
     return {
@@ -215,8 +235,11 @@
   }
 
   function normalizeRemote(r){
-    const c=r.customers||{};
+    const c=r.customers||{},link=r.installation||{};
     return {
+      service_job_id:link.service_job_id||null,
+      service_job_number:link.service_job_number||null,
+      contact_address:link.contact_address||'',
       local_id:r.local_id||('remote_'+r.id),
       remote_id:r.id,
       customer_id:r.customer_id||null,
@@ -224,7 +247,7 @@
       status:r.status||'draft',
       _dirty:false,
       inspection_types:Array.isArray(r.inspection_types)?r.inspection_types:[],
-      customer:{name:c.name||r.site_contact_name||'',phone:c.phone||r.site_phone||'',email:c.email||r.site_email||'',address:c.address||r.site_address||'',notes:c.notes||''},
+      customer:{name:c.name||r.site_contact_name||'',phone:c.phone||r.site_phone||'',email:c.email||r.site_email||'',address:(link.contact_address&&r.site_address)||c.address||r.site_address||'',notes:c.notes||''},
       estimated_realization_date:window.SpektraRealizationDate.normalize(r.installation?.estimated_realization_date),
       building:r.building||{},
       existing_system:r.existing_system||{},
@@ -268,7 +291,7 @@
       '.inspMaterial{display:grid;grid-template-columns:minmax(0,1fr) 72px 62px 34px;gap:6px;align-items:center;margin-bottom:7px}.inspMaterial input,.inspMaterial select{padding:8px;font-size:14px}.inspMaterial button{border:0;border-radius:8px;background:#dfeaf0;color:#173247;height:38px}.inspMaterialMain{min-width:0}.inspMaterialMeta{font-size:10px;color:#607787;margin:3px 2px 0;white-space:normal}.inspMaterialMeta.linked{color:#28775c;font-weight:700}'+
       '.inspStockSearch{margin:0 0 10px}.inspStockResults{display:flex;flex-direction:column;gap:6px;margin-top:7px}.inspStockResult{width:100%;border:1px solid #a9cadb;background:#f7fbfd;color:#173247;border-radius:11px;padding:10px;text-align:left}.inspStockResult b{display:block;font-size:13px}.inspStockResult small{display:block;color:#607787;margin-top:3px}.inspStockResult .price{font-weight:900;color:#00539B}.inspStockHint{font-size:11px;color:#607787;margin-top:6px}'+
       '.inspManualAuto{position:relative}.inspManualSuggestions{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid #86b8d1;border-radius:10px;box-shadow:0 8px 24px rgba(15,61,84,.18);max-height:300px;overflow:auto;margin-top:3px}.inspManualSuggestions:empty{display:none}.inspManualSuggestion{display:block;width:100%;border:0;border-bottom:1px solid #e2edf2;background:#fff;padding:9px 10px;text-align:left;color:#173247}.inspManualSuggestion:last-child{border-bottom:0}.inspManualSuggestion:hover,.inspManualSuggestion:focus{background:#eef7fb}.inspManualSuggestion b{display:block;font-size:12px}.inspManualSuggestion small{display:block;font-size:10px;color:#607787;margin-top:2px}.inspManualSuggestion .price{font-weight:900;color:#00539B}'+
-      '.inspStatus{font-size:11px;padding:5px 8px;border-radius:999px;background:#d7e1e7;color:#425766}.inspStatus.completed,.inspStatus.converted{background:#d9efe5;color:#24684f}.inspStatus.in_progress{background:#fff0ca;color:#755c18}'+
+      '.inspPhotoOff{opacity:.5;pointer-events:none}.inspStatus{font-size:11px;padding:5px 8px;border-radius:999px;background:#d7e1e7;color:#425766}.inspStatus.completed,.inspStatus.converted{background:#d9efe5;color:#24684f}.inspStatus.in_progress{background:#fff0ca;color:#755c18}'+
       '#inspectionWizard{padding-bottom:86px}.inspBackBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(63px + env(safe-area-inset-bottom));z-index:48;width:min(920px,calc(100% - 18px));padding:7px;background:rgba(255,255,255,.96);border:1px solid #9fc6da;border-radius:14px;box-shadow:0 8px 28px rgba(15,61,84,.18);backdrop-filter:blur(8px)}.inspBackBar .btn{width:100%;min-height:46px;font-size:15px;font-weight:900}'+
       '@media(max-width:720px){.inspMaterial{grid-template-columns:minmax(0,1fr) 62px 58px 32px}.inspPhotoGrid{grid-template-columns:1fr 1fr}.inspBackBar{bottom:calc(62px + env(safe-area-inset-bottom));width:calc(100% - 12px);border-radius:12px;padding:6px}#inspectionWizard{padding-bottom:92px}}';
     document.head.appendChild(style);
@@ -280,7 +303,7 @@
       const b=document.createElement('button');
       b.id='newInspectionHomeBtn';
       b.className='big';
-      b.innerHTML='<span>📋</span><b>Nová obhliadka</b><small>Terén → technika → fotky → ponuka</small>';
+      b.innerHTML='<span>📋</span><b>Nová obhliadka</b><small>Terén → technika → ponuka, fotky podľa potreby</small>';
       b.onclick=()=>startNew();
       actions.appendChild(b);
 
@@ -440,13 +463,54 @@
     renderWizard();
     go('inspectionWizard');
   }
-  function edit(localId){
-    const src=rows.find(x=>x.local_id===localId);
-    if(!src)return;
-    active=JSON.parse(JSON.stringify(src));
-    step=1;
+  function edit(localId,atStep=1){
+    // Počas nahrávania fotiek pokračuj v tej istej rozpracovanej kópii.
+    if(!(photoBusy&&active?.local_id===localId)){
+      const src=rows.find(x=>x.local_id===localId);
+      if(!src)return false;
+      active=JSON.parse(JSON.stringify(src));
+    }
+    step=atStep;
     renderWizard();
     go('inspectionWizard');
+    return true;
+  }
+  /** Nájde obhliadku podľa čísla záznamu na serveri; ak v zariadení chýba, najprv ju stiahne. */
+  async function findRemote(remoteId){
+    const find=()=>rows.find(x=>x.remote_id&&x.remote_id===remoteId)||null;
+    if(!find())await refresh(true);
+    return find();
+  }
+  async function openRemote(remoteId,atStep=1){
+    const found=remoteId?await findRemote(remoteId):null;
+    if(!found){alert('Obhliadka k tejto ponuke nie je v zariadení. Pripojte sa na internet, prihláste sa a skúste to znova.');return false}
+    return edit(found.local_id,atStep);
+  }
+  const jobInspection=jobId=>rows.filter(x=>jobId&&x.service_job_id===jobId).sort((a,b)=>(b.updated_local||0)-(a.updated_local||0))[0]||null;
+  const DEVICE_INSPECTION={heatpump:'heat_pump',ac:'air_conditioning',gas:'gas_boiler',pellet:'biomass',ventilation:'recovery'};
+  function startForJob({job,customer,device}){
+    const i=newInspection(),type=DEVICE_INSPECTION[device?.type];
+    i.service_job_id=job.id;i.service_job_number=job.number;
+    i.inspection_types=type?[type]:[];
+    i.customer_id=customer.id||null;
+    const contact=String(customer.address||'').trim(),site=String(job.address||'').trim()||contact;
+    i.customer={name:customer.name||customer.company||'',phone:customer.phone||'',email:customer.email||'',address:site,notes:''};
+    // Adresa v adresári zákazníka sa nesmie prepísať miestom obhliadky.
+    if(contact&&contact!==site)i.contact_address=contact;
+    i.notes=[job.title,job.issue].filter(Boolean).join('\n');
+    if(device){const name=[device.manufacturer,device.model].filter(Boolean).join(' ');if(name)i.notes+='\nExistujúce zariadenie: '+name+(device.serial?' · v. č. '+device.serial:'')}
+    initUI();
+    active=i;step=1;saveLocal(active);renderWizard();go('inspectionWizard');
+    return i;
+  }
+  /** Otvorí obhliadku zákazky zo Spektra Servisu alebo založí novú. */
+  async function openForJob(payload,{create=false}={}){
+    const {job}=payload;
+    await refresh(true);
+    const found=jobInspection(job.id);
+    if(found){initUI();edit(found.local_id,found.status==='draft'||found.status==='in_progress'?1:6);return {state:'opened',inspection:found}}
+    if(job.documents?.inspection&&!create)return {state:'missing'};
+    return {state:'created',inspection:startForJob(payload)};
   }
   function back(){
     if(step>1){step--;renderWizard();window.scrollTo(0,0)}
@@ -1440,28 +1504,30 @@
     if(type==='recovery')return ['building','electrical_panel','pipe_route'];
     return ['building','pipe_route'];
   }
+  function photoHint(){
+    return requiredPhotoKeys().map(photoLabel).join(', ');
+  }
   function stepPhotos(){
-    const photos=active.photos||[];
-    const required=requiredPhotoKeys();
-    const cards=PHOTO_CATEGORIES.map(([key,label])=>{
-      const cat=photos.filter(p=>p.category===key),must=required.includes(key);
-      return '<div class="card"><div class="row" style="margin-bottom:8px"><div><b>'+esc(label)+'</b><small>'+(cat.length?'✓ '+cat.length+' foto':(must?'Povinné foto':'Voliteľné foto'))+'</small></div>'+
-        '<label class="btn ghost small" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" capture="environment" style="display:none" onchange="SpektraInspections.photo(\''+key+'\',this.files[0]);this.value=\'\'"></label></div>'+
-        (cat.length?'<div class="inspPhotoGrid">'+cat.map(p=>{
-          const img=p.local_preview_url||p.signed_url||'';
-          const retry=['local_only','pending_upload','upload_error'].includes(p.sync_status||'');
-          const key=p.local_photo_key||p.id||'';
-          return '<div><div class="inspThumb">'+(img?'<img src="'+esc(img)+'" alt="">':'<div style="padding:15px;font-size:12px">'+esc(p.file_name||'Foto')+'</div>')+'<button onclick="SpektraInspections.deletePhoto(\''+esc(key)+'\')">×</button></div>'+
-            '<small style="display:block;margin:4px 2px 7px;color:#607787">'+esc(photoSyncLabel(p))+'</small>'+
-            (p.local_photo_key?'<button class="btn ghost small" type="button" onclick="SpektraInspections.downloadPhoto(\''+esc(p.local_photo_key)+'\')">Uložiť do mobilu</button>':'')+
-            (retry?'<button class="btn ghost small" type="button" onclick="SpektraInspections.retryPhoto(\''+esc(p.local_photo_key||'')+'\')">Znova odoslať</button>':'')+
-          '</div>';
-        }).join('')+'</div>':'')+
+    const photos=active.photos||[],count=photos.length,free=Math.max(0,PHOTO_LIMIT-count);
+    const picker=(label,attrs,cls)=>'<label class="btn '+cls+' full'+(free&&!photoBusy?'':' inspPhotoOff')+'" style="display:block;text-align:center;cursor:pointer'+(cls==='primary'?';color:#fff!important':'')+'">'+label+
+      '<input type="file" accept="image/*" '+attrs+' style="display:none" '+(free&&!photoBusy?'':'disabled')+' onchange="SpektraInspections.photos(this.files);this.value=\'\'"></label>';
+    const cards=photos.map(p=>{
+      const img=p.local_preview_url||p.signed_url||'';
+      const retry=['local_only','pending_upload','upload_error'].includes(p.sync_status||'')&&p.local_photo_key;
+      const key=p.local_photo_key||p.id||'';
+      return '<div><div class="inspThumb">'+(img?'<img src="'+esc(img)+'" alt="'+esc(photoLabel(p.category))+'">':'<div style="padding:15px;font-size:12px">'+esc(p.file_name||'Foto')+'</div>')+'<button type="button" aria-label="Odstrániť fotku" onclick="SpektraInspections.deletePhoto(\''+esc(key)+'\')">×</button></div>'+
+        '<select aria-label="Čo je na fotke" style="margin-top:5px;padding:7px;font-size:13px" onchange="SpektraInspections.photoCategory(\''+esc(key)+'\',this.value)">'+PHOTO_CATEGORIES.map(x=>'<option value="'+x[0]+'" '+(x[0]===p.category?'selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select>'+
+        '<small style="display:block;margin:4px 2px 7px;color:#607787">'+esc(photoSyncLabel(p))+'</small>'+
+        (retry&&!photoBusy?'<button class="btn ghost small" type="button" onclick="SpektraInspections.retryPhoto(\''+esc(p.local_photo_key)+'\')">Znova odoslať</button>':'')+
       '</div>';
     }).join('');
-    const missing=requiredPhotoKeys().filter(k=>!photos.some(p=>p.category===k));
-    return '<div class="notice '+(missing.length?'warn':'ok')+'" style="margin-bottom:10px">'+(missing.length?'Chýba '+missing.length+' povinných fotografií: '+missing.map(photoLabel).join(', '):'Fotodokumentácia je kompletná ✓')+'</div>'+
-      cards+'<button class="btn primary full" onclick="SpektraInspections.next()">Pokračovať na súhrn →</button>';
+    return '<div class="card"><div class="row" style="margin-bottom:8px"><div><b>Fotografie '+count+' / '+PHOTO_LIMIT+'</b><small>Nepovinné, odporúčame aspoň '+PHOTO_RECOMMENDED+'. Doplniť ich môžete aj neskôr.</small></div></div>'+
+      '<div style="display:grid;gap:8px">'+picker('Vybrať z galérie','multiple','primary')+picker('Odfotiť','capture="environment"','ghost')+'</div>'+
+      (photoBusy?'<div class="notice" role="status" style="margin-top:9px">Spracúvam a odosielam fotografie…</div>':'')+
+      (free?'':'<div class="notice" style="margin-top:9px">Obhliadka má najviac '+PHOTO_LIMIT+' fotografií. Ak chcete pridať inú, najprv niektorú odstráňte.</div>')+
+      '<div class="sub" style="margin-top:9px">Čo sa oplatí odfotiť: '+esc(photoHint())+'.</div></div>'+
+      (cards?'<div class="card"><div class="inspPhotoGrid">'+cards+'</div></div>':'')+
+      '<button class="btn primary full" onclick="SpektraInspections.next()">'+(count?'Pokračovať na súhrn →':'Pokračovať bez fotografií →')+'</button>';
   }
   function photoLabel(key){return PHOTO_CATEGORIES.find(x=>x[0]===key)?.[1]||key}
   function photoSyncLabel(p){
@@ -1476,21 +1542,33 @@
     })[status]||status;
   }
 
-  async function saveRemote(i,eventType=null,silent=false){
+  // Uloženia idú po jednom: súbežné uloženie tej istej obhliadky by skončilo konfliktom verzií.
+  function saveRemote(i,eventType=null,silent=false){
+    const run=saveTail.catch(()=>{}).then(()=>saveRemoteNow(i,eventType,silent));
+    saveTail=run.catch(()=>{});
+    return run;
+  }
+  async function saveRemoteNow(i,eventType,silent){
     const authed=await ensureAuth();
     if(!authed){
       i._dirty=true;saveLocal(i);
       if(!silent)alert('Obhliadka je uložená lokálne. Po prihlásení do online databázy sa zosynchronizuje.');
       return i;
     }
+    const before=editFingerprint(i);
     const ids=await SpektraDB.saveInspection(i,eventType);
     i.remote_id=ids.remote_id;
     i.customer_id=ids.customer_id;
     i.sync_version=ids.sync_version;
     i.updated_at=ids.updated_at;
-    i._dirty=false;
+    // Úprava zadaná počas odosielania ešte na serveri nie je.
+    i._dirty=editFingerprint(i)!==before;
     saveLocal(i);
     return i;
+  }
+  function editFingerprint(i){
+    const {photos,updated_local,_dirty,remote_id,customer_id,sync_version,updated_at,...edits}=i;
+    return JSON.stringify(edits);
   }
 
   async function save(status=null){
@@ -1508,72 +1586,102 @@
     }
   }
 
-  async function photo(category,file){
-    if(!file||!active)return;
-    const safeName=String(file.name||'foto.jpg').replace(/[^a-zA-Z0-9._-]/g,'_');
-    const key=(active.local_id||uuid())+'/'+category+'/'+Date.now()+'_'+safeName;
+  async function addPhotos(files){
+    const insp=active;
+    if(!insp||photoBusy)return;
+    const chosen=Array.from(files||[]),free=Math.max(0,PHOTO_LIMIT-(insp.photos||[]).length);
+    if(!chosen.length)return;
+    if(!free){alert('Obhliadka už má '+PHOTO_LIMIT+' fotografií.');return}
+    const list=chosen.slice(0,free),failed=[];
+    photoBusy=true;showPhotos(insp);
     try{
-      await putLocalPhoto(key,file);
-      const preview=await makePhotoPreview(file);
-      const p={
-        id:key,
-        local_photo_key:key,
-        category,
-        file_name:file.name||'foto.jpg',
-        local_preview_url:preview.dataUrl,
-        sync_status:'local_only',
-        is_required:requiredPhotoKeys().includes(category),
-        file_size_original:file.size||null,
-        file_size_preview:preview.file.size||null,
-        preview_width:preview.width,
-        preview_height:preview.height,
-        created_at:nowIso()
-      };
-      active.photos=active.photos||[];
-      active.photos.push(p);
-      active.checklist=active.checklist||{};
-      active.checklist[category]=true;
-      active._dirty=true;
-      saveLocal(active);
-      renderWizard();
-      await uploadLocalPhoto(p,preview.file);
-    }catch(e){console.error(e);alert('Fotka ostala uložená v mobile, ale odoslanie zlyhalo: '+(e.message||String(e)))}
+      const added=[];
+      // Najprv všetko ulož v zariadení, až potom odosielaj.
+      for(const file of list){
+        try{
+          const safeName=String(file.name||'foto.jpg').replace(/[^a-zA-Z0-9._-]/g,'_');
+          const key=(insp.local_id||uuid())+'/'+uuid()+'_'+safeName;
+          const preview=await makePhotoPreview(file);
+          await putLocalPhoto(key,file);
+          const p={
+            id:key,local_photo_key:key,category:'other',file_name:file.name||'foto.jpg',
+            local_preview_url:preview.dataUrl,sync_status:'local_only',is_required:false,
+            file_size_original:file.size||null,file_size_preview:preview.file.size||null,
+            preview_width:preview.width,preview_height:preview.height,created_at:nowIso()
+          };
+          insp.photos=insp.photos||[];insp.photos.push(p);
+          insp._dirty=true;saveLocal(insp);showPhotos(insp);
+          added.push([p,preview.file]);
+        }catch(e){console.error(e);failed.push((file.name||'fotka')+': '+(e.message||String(e)))}
+      }
+      for(const [p,file] of added){
+        if(!insp.photos.includes(p))continue;
+        try{await uploadLocalPhoto(insp,p,file)}catch(e){console.error(e)}
+      }
+    }finally{photoBusy=false;showPhotos(insp)}
+    const notes=[];
+    if(chosen.length>list.length)notes.push('Pridaných bolo prvých '+list.length+' fotografií, najviac ich môže byť '+PHOTO_LIMIT+'.');
+    if(failed.length)notes.push('Tieto fotografie sa nepodarilo načítať:\n'+failed.join('\n'));
+    if(notes.length)alert(notes.join('\n\n'));
   }
-  async function uploadLocalPhoto(p,previewFile=null){
-    if(!active||!p)return;
+  function showPhotos(insp){if(active===insp&&step===5)renderWizard()}
+  async function photoCategory(key,category){
+    const insp=active,p=(insp?.photos||[]).find(x=>x.id===key||x.local_photo_key===key);
+    if(!p||!PHOTO_CATEGORIES.some(x=>x[0]===category))return;
+    p.category=category;
+    saveLocal(insp);
+    if(!p.storage_path)return; // popis sa odošle spolu s fotkou
+    try{await SpektraDB.updateInspectionPhoto(p.id,{category})}
+    catch(e){alert('Popis fotky sa zatiaľ neuložil online: '+(e.message||String(e)))}
+  }
+  async function uploadLocalPhoto(insp,p,previewFile=null){
     const authed=await ensureAuth();
-    if(!authed){p.sync_status='pending_upload';active._dirty=true;saveLocal(active);renderWizard();return}
+    if(!authed){p.sync_status='pending_upload';insp._dirty=true;saveLocal(insp);showPhotos(insp);return}
     try{
-      if(!active.remote_id)await saveRemote(active,'inspection_saved',true);
+      if(!insp.remote_id)await saveRemote(insp,'inspection_saved',true);
       if(!previewFile){
         const original=await getLocalPhoto(p.local_photo_key);
         if(!original)throw new Error('Originál fotky nie je dostupný v mobile.');
         previewFile=(await makePhotoPreview(original)).file;
       }
-      p.sync_status='pending_upload';active._dirty=true;saveLocal(active);renderWizard();
-      const uploaded=await SpektraDB.uploadInspectionPhoto(active.remote_id,previewFile,p.category,p.is_required,{
+      p.sync_status='pending_upload';saveLocal(insp);showPhotos(insp);
+      const sent=p.category;
+      const uploaded=await SpektraDB.uploadInspectionPhoto(insp.remote_id,previewFile,sent,false,{
         local_photo_key:p.local_photo_key,
         original_file_name:p.file_name||null,
         file_size_original:p.file_size_original||null,
         file_size_preview:previewFile.size||null,
         sync_status:'preview_uploaded'
       });
-      Object.assign(p,uploaded,{local_photo_key:p.local_photo_key,local_preview_url:p.local_preview_url,sync_status:'preview_uploaded'});
-      active._dirty=true;
-      await saveRemote(active,'photo_added',true);
-      renderWizard();
+      const category=p.category;
+      Object.assign(p,uploaded,{category,local_photo_key:p.local_photo_key,local_preview_url:p.local_preview_url,sync_status:'preview_uploaded'});
+      delete p.upload_error;
+      saveLocal(insp);showPhotos(insp);
+      if(category!==sent)await SpektraDB.updateInspectionPhoto(p.id,{category});
     }catch(e){
-      p.sync_status='upload_error';
-      p.upload_error=e.message||String(e);
-      active._dirty=true;saveLocal(active);renderWizard();
+      if(!p.storage_path){p.sync_status='upload_error';p.upload_error=e.message||String(e);insp._dirty=true}
+      saveLocal(insp);showPhotos(insp);
       throw e;
     }
   }
+  /** Fotky obhliadky ako súbory, na prevzatie do cenovej ponuky. */
+  async function photoFiles(remoteId){
+    const insp=await findRemote(remoteId);
+    if(!insp)throw new Error('Obhliadka nie je dostupná. Skontrolujte pripojenie a prihlásenie.');
+    const out=[];
+    for(const p of insp.photos||[]){
+      let file=await getLocalPhoto(p.local_photo_key).catch(()=>null);
+      if(!file&&p.signed_url){const r=await fetch(p.signed_url).catch(()=>null);if(r?.ok)file=await r.blob()}
+      if(file)out.push({key:p.local_photo_key||p.id,label:photoLabel(p.category),file:new File([file],p.file_name||'foto.jpg',{type:file.type||'image/jpeg'})});
+    }
+    return out;
+  }
   async function retryPhoto(key){
-    if(!active||!key)return;
-    const p=(active.photos||[]).find(x=>x.local_photo_key===key);
-    if(!p)return;
-    try{await uploadLocalPhoto(p)}catch(e){alert('Odoslanie fotky zlyhalo: '+(e.message||String(e)))}
+    const insp=active,p=(insp?.photos||[]).find(x=>key&&x.local_photo_key===key);
+    if(!p||photoBusy)return;
+    photoBusy=true;showPhotos(insp);
+    try{await uploadLocalPhoto(insp,p)}catch(e){alert('Odoslanie fotky zlyhalo: '+(e.message||String(e)))}
+    finally{photoBusy=false;showPhotos(insp)}
   }
   async function downloadPhoto(key){
     if(!key)return;
@@ -1621,7 +1729,6 @@
       if(p.id&&p.storage_path)await SpektraDB.deleteInspectionPhoto(p);
       if(p.local_photo_key)await deleteLocalPhoto(p.local_photo_key).catch(()=>{});
       active.photos=active.photos.filter(x=>x.id!==id&&x.local_photo_key!==id);
-      active.checklist[p.category]=active.photos.some(x=>x.category===p.category);
       active._dirty=true;await saveRemote(active,'photo_deleted',true);renderWizard();
     }catch(e){alert('Fotografiu sa nepodarilo odstrániť: '+(e.message||String(e)))}
   }
@@ -1631,7 +1738,7 @@
   }
   function stepSummary(){
     calculateHeatLoss();
-    const missing=requiredPhotoKeys().filter(k=>!(active.photos||[]).some(p=>p.category===k));
+    const photoCount=(active.photos||[]).length,linked=linkedQuotes(active);
     const types=(active.inspection_types||[]).map(typeLabel).join(', ');
     const work=(active.extra_work||[]).map(k=>EXTRA_WORK.find(x=>x[0]===k)?.[1]||k).join(', ')||'bez doplnkov';
     const tradeEstimate=isTradeInspection()?currentMaterialEstimate():null;
@@ -1645,13 +1752,14 @@
       : summaryRow('Plocha',(active.building?.heated_area_m2||'—')+' m²')+summaryRow('Vykurovanie',active.existing_system?.heating==='underfloor'?'Podlahovka':active.existing_system?.heating==='radiators'?'Radiátory':'Vysokoteplotné')+summaryRow('Návrhový výkon',num(active.heat_loss?.design_kw).toFixed(2)+' kW')+summaryRow('Odporúčaná trieda',num(active.heat_loss?.recommended_kw)+' kW')+summaryRow('Trasa',num(active.outdoor_unit?.route_m)+' m')+summaryRow('Materiál',(active.materials||[]).length+' položiek')+summaryRow('Práce navyše',work);
     return '<div class="card"><h2>'+esc(active.customer?.name||'Bez mena')+'</h2><div class="sub">'+esc(active.customer?.address||'')+'</div>'+
       '<div class="summary" style="margin-top:12px">'+(estimatedDate?summaryRow('CCA termín realizácie',estimatedDate):'')+summaryRow('Typ',types)+technicalRows+'</div></div>'+tradePriceHtml+
-      '<div class="card"><h2>Fotodokumentácia</h2><div class="notice '+(missing.length?'warn':'ok')+'">'+((active.photos||[]).length)+' fotografií · '+(missing.length?'chýba: '+missing.map(photoLabel).join(', '):'kompletná ✓')+'</div></div>'+
+      '<div class="card"><h2>Fotodokumentácia</h2><div class="notice '+(photoCount>=PHOTO_RECOMMENDED?'ok':'')+'">'+photoCount+' z najviac '+PHOTO_LIMIT+' fotografií'+(photoCount>=PHOTO_RECOMMENDED?' ✓':' · nepovinné, dajú sa doplniť aj neskôr')+'</div><button type="button" class="btn ghost full" style="margin-top:9px" onclick="SpektraInspections.goStep(5)">'+(photoCount?'Upraviť fotografie':'Pridať fotografie')+'</button></div>'+
       '<div class="card"><h2>Poznámka technika</h2><div>'+esc(active.notes||'Bez poznámky')+'</div></div>'+
       '<div class="sendgrid">'+
         '<button class="btn ghost" onclick="SpektraInspections.save()">Uložiť rozpracovanú</button>'+
         '<button class="btn green" onclick="SpektraInspections.complete()">✓ Dokončiť obhliadku</button>'+
         '<button class="btn primary" onclick="SpektraInspections.openPdf()">PDF / Tlač</button>'+
-        '<button class="btn primary" onclick="SpektraInspections.createQuote()">Vytvoriť cenovú ponuku →</button>'+
+        (linked.length?'<button class="btn primary" onclick="openQuote(\''+esc(linked[0].id)+'\')">Otvoriť ponuku '+esc(linked[0].quote_no||'')+' →</button>':'')+
+        '<button class="btn '+(linked.length?'ghost':'primary')+'" onclick="SpektraInspections.createQuote()">'+(linked.length?'Vytvoriť ďalšiu ponuku':'Vytvoriť cenovú ponuku →')+'</button>'+
         '<button class="btn ghost" onclick="SpektraInspections.openHome()">Späť na obhliadky</button>'+
       '</div>';
   }
@@ -1789,6 +1897,10 @@
     if(extras.length)rows.push(['Práce navyše',extras.join(', ')]);
     return rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='');
   }
+  function linkedQuotes(i){
+    try{return quotes.filter(q=>i?.remote_id&&q.inspection_id===i.remote_id).sort((a,b)=>(b.updated||0)-(a.updated||0))}catch(_){return []}
+  }
+  function goStep(n){step=n;renderWizard();window.scrollTo(0,0)}
   function inspectionPdfTerms(){
     return [
       'Protokol obhliadky je technický záznam zo zisteného stavu na mieste; sám osebe nie je objednávkou ani konečnou cenovou ponukou.',
@@ -1855,7 +1967,7 @@
     pages.push({kind:'terms',html:inspectionPdfHeader('PODMIENKY A POZNÁMKY',inspectionPdfSafe(c.name||''))+
       '<div style="font-size:10px;font-weight:900;color:#00539B;margin-bottom:4mm">Podmienky technického protokolu</div>'+
       terms.map((t,n)=>'<div style="display:flex;gap:4mm;margin-bottom:4mm"><div style="width:7mm;height:7mm;border-radius:50%;background:#00539B;color:#fff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;flex:0 0 auto">'+(n+1)+'</div><div style="font-size:9px;line-height:1.5">'+inspectionPdfSafe(t)+'</div></div>').join('')+
-      '<div style="margin-top:7mm;border:1px solid #d6e1e7;border-radius:3mm;padding:4mm"><div style="font-size:9px;font-weight:800;margin-bottom:2mm">Fotodokumentácia</div><div style="font-size:8.5px;line-height:1.5">K protokolu je priložených '+(i?.photos||[]).length+' fotografií. Povinné fotografie pre tento typ obhliadky: '+inspectionPdfSafe((()=>{const old=active;try{active=i;return requiredPhotoKeys().map(photoLabel).join(', ')}finally{active=old}})())+'.</div></div>'});
+      '<div style="margin-top:7mm;border:1px solid #d6e1e7;border-radius:3mm;padding:4mm"><div style="font-size:9px;font-weight:800;margin-bottom:2mm">Fotodokumentácia</div><div style="font-size:8.5px;line-height:1.5">K protokolu je priložených '+(i?.photos||[]).length+' fotografií'+'.</div></div>'});
 
     const photos=(i?.photos||[]).filter(p=>p?.signed_url);
     for(let start=0;start<photos.length;start+=4){
@@ -1932,10 +2044,8 @@
   }
 
   async function complete(){
-    const missing=requiredPhotoKeys().filter(k=>!(active.photos||[]).some(p=>p.category===k));
-    if(missing.length){alert('Obhliadku nemožno dokončiť. Chýbajú povinné fotografie: '+missing.map(photoLabel).join(', ')+'. Môžeš ju zatiaľ uložiť ako rozpracovanú.');return}
     await save('completed');
-    alert('Obhliadka je dokončená a synchronizovaná.');
+    if(!active._dirty)alert('Obhliadka je dokončená a synchronizovaná.');
   }
 
   function tradeQuoteMaterialItems(){
@@ -1997,9 +2107,10 @@
 
     startWizard();
     current.inspection_id=active.remote_id;
+    current.service_job_id=active.service_job_id||null;current.service_job_number=active.service_job_number||null;
     current.remote_customer_id=active.customer_id;
     current.estimated_realization_date=window.SpektraRealizationDate.get(active);
-    current.customer={name:active.customer.name||'',phone:active.customer.phone||'',email:active.customer.email||'',address:active.customer.address||'',note:active.customer.notes||active.notes||''};
+    current.customer={name:active.customer.name||'',phone:active.customer.phone||'',email:active.customer.email||'',address:active.contact_address||active.customer.address||'',realization_address:active.contact_address?active.customer.address||'':'',note:active.customer.notes||active.notes||''};
     const estimatedDateInput=document.getElementById('cEstimatedRealizationDate');
     if(estimatedDateInput)estimatedDateInput.value=current.estimated_realization_date;
     current.category=type; category=type;
@@ -2031,8 +2142,6 @@
   }
   async function createQuote(){
     if(!active)return;
-    const missing=requiredPhotoKeys().filter(k=>!(active.photos||[]).some(p=>p.category===k));
-    if(missing.length){alert('Pred vytvorením ponuky doplň povinné fotografie: '+missing.map(photoLabel).join(', ')+'.');return}
     const authed=await ensureAuth();
     if(!authed){alert('Na vytvorenie prepojenej cenovej ponuky musí byť aplikácia prihlásená online.');return}
 
@@ -2046,13 +2155,15 @@
 
     startWizard();
     current.inspection_id=active.remote_id;
+    current.service_job_id=active.service_job_id||null;current.service_job_number=active.service_job_number||null;
     current.remote_customer_id=active.customer_id;
     current.estimated_realization_date=window.SpektraRealizationDate.get(active);
     current.customer={
       name:active.customer.name||'',
       phone:active.customer.phone||'',
       email:active.customer.email||'',
-      address:active.customer.address||'',
+      address:active.contact_address||active.customer.address||'',
+      realization_address:active.contact_address?active.customer.address||'':'',
       note:active.customer.notes||active.notes||''
     };
     const h=active.heat_loss||{},b=active.building||{},e=active.existing_system||{};
@@ -2139,7 +2250,7 @@
     openHome,startNew,edit,refresh,next,back,save,complete,createQuote,openPdf:openInspectionPdf,renderList,resetFilters:resetInspectionFilters,setCustomerId,
     input:(path,el,kind,rerender)=>setFromInput(path,el,kind||'text',!!rerender),
     check:(path,el,rerender)=>setFromInput(path,el,'bool',!!rerender),
-    toggleType,toggleExtra,routeChanged,material,addMaterial,removeMaterial,searchStock,chooseStock,materialAutocomplete,chooseMaterialAutocomplete,editTradeSetup,ztiChanged,ztiLaborChanged,dhwSolutionChanged,photo,deletePhoto,retryPhoto,downloadPhoto
+    toggleType,toggleExtra,routeChanged,material,addMaterial,removeMaterial,goStep,openRemote,openForJob,photoFiles,photos:addPhotos,photoCategory,links:()=>rows,searchStock,chooseStock,materialAutocomplete,chooseMaterialAutocomplete,editTradeSetup,ztiChanged,ztiLaborChanged,dhwSolutionChanged,deletePhoto,retryPhoto,downloadPhoto
   };
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initUI);

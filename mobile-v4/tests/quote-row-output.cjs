@@ -6,6 +6,7 @@ const assemblies=require('../js/quote-assemblies.js');
 const workbenchOutput=require('../js/quote-workbench-output.js');
 const realizationDates=require('../js/realization-date.js');
 const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');
+const quotePhotos=(()=>{const window={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/quote-photos.js'),'utf8'),{window});return window.SpektraQuotePhotos;})();
 const declarations=[...app.matchAll(/^(?:async )?function (\w+)\(/gm)];
 function source(name){
   const index=declarations.findIndex(m=>m[1]===name);
@@ -22,7 +23,7 @@ function quote(patch={}){
     items:[],net:100,vat:23,total:123,vat_pct:23,price_complete:true,pdf_banner_mode:'none',pdf_images_enabled:false,pdf_images:[],...patch};
 }
 function context(q){
-  const c=vm.createContext({current:q,console,Date,File,Blob,SpektraQuoteRowOutput:api,SpektraQuoteAssemblies:assemblies,SpektraQuoteWorkbenchOutput:workbenchOutput,SpektraRealizationDate:realizationDates,
+  const c=vm.createContext({current:q,SpektraQuotePhotos:quotePhotos,console,Date,File,Blob,SpektraQuoteRowOutput:api,SpektraQuoteAssemblies:assemblies,SpektraQuoteWorkbenchOutput:workbenchOutput,SpektraRealizationDate:realizationDates,
     POHODA_COMPANY_ICO:'53690036',SPEKTRA_WARRANTY:'Záruka Spektra',SPEKTRA_WARRANTY_TERMS_VERSION:'2026-09-28-v1',
     SPEKTRA_CONSENT:'Súhlasím s podmienkami uvedenými na 2. strane tejto ponuky.',
     ensureHeatPumpInstallationItem(){},recalcQuoteTotalsFromItems(){},ensurePdfTemplateState(){},ensurePdfImagesState(){},
