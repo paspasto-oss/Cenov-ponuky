@@ -211,6 +211,14 @@ window.SpektraDB = (() => {
     return out;
   }
 
+  // null, kým prenos cien nie je zapnutý (alebo v databáze ešte nie je jeho tabuľka).
+  async function getCatalogSync() {
+    if (!client || !user) return null;
+    const { data, error } = await client.from('pohoda_catalog_sync')
+      .select('exported_at,card_count,summary').maybeSingle();
+    return error ? null : data;
+  }
+
   async function upsertStocks(rows, onProgress, options={}) {
     if (!client || !user) throw new Error('Online databáza nie je prihlásená.');
 
@@ -747,5 +755,5 @@ window.SpektraDB = (() => {
     }
     return data;
   }
-  return { routeTransport, configured, init, signIn, signUp, signOut, isAuthenticated, getUser, getProfile, listStocks, upsertStocks, uploadProductImage, uploadQuoteImage, listPdfBanners, listCustomers, listQuotes, listQuoteLibrary, saveQuoteLibrary, nextQuoteNo, saveQuote, listInspections, saveInspection, uploadInspectionPhoto, deleteInspectionPhoto, linkInspectionQuote, deleteDraftInspection };
+  return { routeTransport, configured, init, signIn, signUp, signOut, isAuthenticated, getUser, getProfile, listStocks, getCatalogSync, upsertStocks, uploadProductImage, uploadQuoteImage, listPdfBanners, listCustomers, listQuotes, listQuoteLibrary, saveQuoteLibrary, nextQuoteNo, saveQuote, listInspections, saveInspection, uploadInspectionPhoto, deleteInspectionPhoto, linkInspectionQuote, deleteDraftInspection };
 })();
