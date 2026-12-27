@@ -9,4 +9,4 @@ test('skipped cards are grouped and escaped',()=>{
   assert.match(out,/Chýba kód \(1\)/);assert.match(out,/PLU 63 · Montáž &lt;b&gt;/);assert.match(out,/A1 · Ventil/);
   assert.doesNotMatch(out,/staršie ako/);
 });
-test('old prices raise a warning',()=>assert.match(html({exported_at:at,card_count:1,summary:{}},now+25*36e5),/staršie ako 24 hodín/));
+test('old prices raise a warning',()=>assert.match(html({exported_at:at,card_count:1,summary:{}},now+73*36e5),/staršie ako 72 hodín/));

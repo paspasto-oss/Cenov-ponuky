@@ -7,7 +7,7 @@
     ambiguous:'Rovnaký kód vo viacerých členeniach',
     bad_price:'Nezmyselná cena alebo množstvo'
   };
-  const STALE_HOURS=24;
+  const STALE_HOURS=72;
   const esc=v=>String(v??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
   const int=v=>Number(v||0).toLocaleString('sk-SK');
   function html(state,now=Date.now()){
