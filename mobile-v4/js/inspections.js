@@ -1080,7 +1080,7 @@
     const r=active.routes||(active.routes={});
     const o=active.outdoor_unit||{};
     const e=active.electrical||{};
-    const pipe=num(r.heating_m||o.route_m,5),cable=num(e.cable_m,12);
+    const pipe=num(r.heating_m??o.route_m,5),cable=num(e.cable_m,12);
     if(types.includes('floor_heating')&&!equipmentInspection()){
       rebuildFloorHeatingMaterials(false);
       return;
@@ -1091,7 +1091,7 @@
         {role:'power_cable_cyky_5x2_5',name:'CYKY 5×2,5',qty:cable,original_qty:cable,unit:'m',source:'calculated'}
       ];
     }else if(types.includes('air_conditioning')){
-      const ac=num(r.refrigerant_m||o.route_m,5);
+      const ac=num(r.refrigerant_m??o.route_m,5);
       active.materials=[
         {role:'refrigerant_pipe_pair',name:'Chladivové potrubie – pár',qty:ac,original_qty:ac,unit:'m',source:'calculated'},
         {role:'condensate_drain',name:'Odvod kondenzátu',qty:num(r.condensate_m,ac),original_qty:num(r.condensate_m,ac),unit:'m',source:'calculated'},
@@ -1190,7 +1190,7 @@
     const o=active.outdoor_unit||{},p=active.plant_room||{},e=active.electrical||{},r=active.routes||{};
     return '<div class="card"><h2>Miesto a trasa</h2>'+
       selectField('Umiestnenie zariadenia','ioPlace',o.placement||'ground',[['ground','Na zemi'],['wall','Na stene'],['roof','Strecha'],['inside','Technická miestnosť'],['other','Iné']],'onchange="SpektraInspections.input(\'outdoor_unit.placement\',this)"')+
-      '<div class="grid2">'+field('Trasa potrubia [m]','ioRoute',o.route_m||5,'number','min="0" step="0.5" onchange="SpektraInspections.routeChanged(this)"')+field('Výškový rozdiel [m]','ioVert',o.vertical_m||0,'number','min="0" step="0.5" onchange="SpektraInspections.input(\'outdoor_unit.vertical_m\',this,\'number\')"')+'</div>'+
+      '<div class="grid2">'+field('Trasa potrubia [m]','ioRoute',o.route_m??5,'number','min="0" step="0.5" onchange="SpektraInspections.routeChanged(this)"')+field('Výškový rozdiel [m]','ioVert',o.vertical_m||0,'number','min="0" step="0.5" onchange="SpektraInspections.input(\'outdoor_unit.vertical_m\',this,\'number\')"')+'</div>'+
       '<label class="row" style="cursor:pointer"><span><b>Treba jadrové vŕtanie</b><small>Prestup nie je pripravený</small></span><input type="checkbox" '+(o.drilling?'checked':'')+' style="width:23px;height:23px" onchange="SpektraInspections.check(\'outdoor_unit.drilling\',this,true)"></label>'+
       (o.drilling?field('Hrúbka steny [cm]','ioWall',o.wall_cm||40,'number','min="5" onchange="SpektraInspections.input(\'outdoor_unit.wall_cm\',this,\'number\')"'):'')+
       '</div>'+
@@ -1229,6 +1229,17 @@
     setPath('outdoor_unit.route_m',v,false);
     setPath('routes.heating_m',v,false);
     setPath('routes.refrigerant_m',v,false);
+    applyRouteToMaterials(active.materials,v);
+    active._dirty=true;saveLocal(active);
+  }
+  /** Prepočíta metráž podľa trasy; množstvo, ktoré technik prepísal ručne, zostáva. */
+  function applyRouteToMaterials(materials,route){
+    const factor={copper_pipe_d28:2,pipe_insulation_13x28:2,refrigerant_pipe_pair:1,condensate_drain:1,pvc_trunking:1,power_cable:1};
+    for(const m of materials||[]){
+      if(m.source!=='calculated'||!factor[m.role]||Number(m.qty)!==Number(m.original_qty))continue;
+      m.qty=m.original_qty=factor[m.role]*route;
+    }
+    return materials;
   }
   function materialRows(){
     return (active.materials||[]).map((m,i)=>{
@@ -2250,7 +2261,7 @@
     openHome,startNew,edit,refresh,next,back,save,complete,createQuote,openPdf:openInspectionPdf,renderList,resetFilters:resetInspectionFilters,setCustomerId,
     input:(path,el,kind,rerender)=>setFromInput(path,el,kind||'text',!!rerender),
     check:(path,el,rerender)=>setFromInput(path,el,'bool',!!rerender),
-    toggleType,toggleExtra,routeChanged,material,addMaterial,removeMaterial,goStep,openRemote,openForJob,photoFiles,photos:addPhotos,photoCategory,links:()=>rows,searchStock,chooseStock,materialAutocomplete,chooseMaterialAutocomplete,editTradeSetup,ztiChanged,ztiLaborChanged,dhwSolutionChanged,deletePhoto,retryPhoto,downloadPhoto
+    toggleType,toggleExtra,routeChanged,material,addMaterial,removeMaterial,applyRouteToMaterials,goStep,openRemote,openForJob,photoFiles,photos:addPhotos,photoCategory,links:()=>rows,searchStock,chooseStock,materialAutocomplete,chooseMaterialAutocomplete,editTradeSetup,ztiChanged,ztiLaborChanged,dhwSolutionChanged,deletePhoto,retryPhoto,downloadPhoto
   };
 
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initUI);

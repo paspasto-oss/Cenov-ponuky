@@ -35,7 +35,7 @@ function context(q){
     isTradeQuote:q=>q.category==='other',annualServiceInfo:()=>null,annualServiceText:()=>'',warrantySignature:()=>null
   });
   const names=['offerHtmlTechnical','offerHtmlPresentation','warrantyConsentHtml','warrantyTermsHtml',
-    'xmlEsc','pohodaXmlDate','isPohodaTextServiceItem','validatePohodaOfferItems','createPohodaIssuedOfferXml'];
+    'xmlEsc','pohodaXmlDate','isPohodaTextServiceItem','pohodaAddress','validatePohodaOfferItems','createPohodaIssuedOfferXml'];
   vm.runInContext(names.map(source).join('\n'),c);
   return c;
 }

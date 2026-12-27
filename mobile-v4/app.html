@@ -3914,8 +3914,18 @@ function isPohodaTextServiceItem(i){
   ].includes(i?.role);
 }
 
+// „Ulica 1, 013 13 Rajec“ → ulica, PSČ, mesto. Bez PSČ zostáva celý text v ulici.
+function pohodaAddress(value){
+  const text=String(value||'').replace(/\s+/g,' ').trim();
+  const m=text.match(/^(.*?)[,\s]*\b(\d{3}) ?(\d{2})\s+([^\d,][^,]*?)(?:,\s*(?:Slovensko|Slovenská republika|SR))?$/i);
+  return m?{street:m[1].trim(),zip:m[2]+' '+m[3],city:m[4].trim()}:{street:text,zip:'',city:''};
+}
+
 function validatePohodaOfferItems(){
   const problems=[],rows=[];
+  const length=v=>Array.from(String(v||'')).length,where=pohodaAddress(current?.customer?.address);
+  if(length(current?.customer?.name)>64)problems.push('Meno zákazníka môže mať v POHODE najviac 64 znakov.');
+  if(length(where.street)>64||length(where.city)>45)problems.push('Adresa zákazníka je pre POHODU pridlhá. Zapíšte ju v tvare „Ulica 1, 013 13 Mesto“.');
   (current?.items||[]).forEach((i,index)=>{
     const textOnly=SpektraQuoteRowOutput.isText(i);
     const quantity=i?.qty==null||String(i.qty).trim()===''?NaN:Number(i.qty);
@@ -3956,6 +3966,7 @@ function createPohodaIssuedOfferXml(){
   }
 
   const customer=current.customer||{};
+  const address=pohodaAddress(customer.address);
   const quoteNo=String(current.quote_no||current.id||'PONUKA');
   const itemXml=rows.map((i,index)=>{
     const code=i.pohoda?.code||i.pohoda_code||null;
@@ -3991,7 +4002,9 @@ function createPohodaIssuedOfferXml(){
     '      <ofr:partnerIdentity>',
     '        <typ:address>',
     customer.name?'          <typ:name>'+xmlEsc(customer.name)+'</typ:name>':'',
-    customer.address?'          <typ:street>'+xmlEsc(customer.address)+'</typ:street>':'',
+    address.city?'          <typ:city>'+xmlEsc(address.city)+'</typ:city>':'',
+    address.street?'          <typ:street>'+xmlEsc(address.street)+'</typ:street>':'',
+    address.zip?'          <typ:zip>'+xmlEsc(address.zip)+'</typ:zip>':'',
     customer.phone?'          <typ:phone>'+xmlEsc(customer.phone)+'</typ:phone>':'',
     customer.email?'          <typ:email>'+xmlEsc(customer.email)+'</typ:email>':'',
     '        </typ:address>',
@@ -4016,7 +4029,7 @@ function createPohodaIssuedOfferXml(){
     itemXml,
     '      </ofr:offerDetail>',
     '      <ofr:offerSummary>',
-    '        <ofr:roundingDocument>math2one</ofr:roundingDocument>',
+    '        <ofr:roundingDocument>none</ofr:roundingDocument>',
     '      </ofr:offerSummary>',
     '    </ofr:offer>',
     '  </dat:dataPackItem>',
@@ -4061,7 +4074,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncQuotes
 <script src="js/quote-material-editor.js?v=20261008-code1"></script>
 <script src="js/quote-transport.js?v=20261105-route2"></script>
 <script src="js/quote-workbench.js?v=20261011-route1"></script>
-<script src="js/inspections.js?v=20261223-foto1"></script>
+<script src="js/inspections.js?v=20261227-trasa1"></script>
 <script src="js/home-toolbar.js?v=20261011-route1"></script>
 <script src="js/contacts.js?v=20261105-sync1"></script>
 <script src="js/spektra-servis-bridge.js?v=20261223-foto1"></script>
