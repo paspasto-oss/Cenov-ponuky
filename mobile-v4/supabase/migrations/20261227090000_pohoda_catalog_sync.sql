@@ -97,9 +97,11 @@ begin
   create index on pg_temp.cat_app(code); create index on pg_temp.cat_app(pohoda_card_id);
   analyze pg_temp.cat_app;
 
-  -- 1. známe ID karty. Kód alebo názov musí sedieť, aby prečíslovanie v novom roku nepriradilo cudziu cenu.
+  -- 1. známe ID karty. V tom istom roku stačí ID (kód aj názov sa mohli zmeniť naraz). Po zmene roka musí
+  -- sedieť kód alebo názov, aby prípadné prečíslovanie nepriradilo cudziu cenu.
   update pg_temp.cat_in c set target=a.id from pg_temp.cat_app a
-    where c.issue is null and not c.folded and a.pohoda_card_id=c.id and (a.code=c.code or a.name=c.name);
+    where c.issue is null and not c.folded and a.pohoda_card_id=c.id
+      and (previous.accounting_year=p_year or a.code=c.code or a.name=c.name);
   update pg_temp.cat_app a set taken=true from pg_temp.cat_in c where c.target=a.id;
   -- 2. kód a členenie skladu
   update pg_temp.cat_in c set target=m.id from (

@@ -40,6 +40,11 @@ begin
  assert (select fingerprint='pohoda-code:["NEW","242"]' from public.pohoda_stocks where code='NEW'),'new card';
  assert (select active from public.pohoda_stocks where code='OLD') and not exists(select 1 from public.pohoda_stocks where code in('D','X')),'skipped cards';
  assert public.spektra_sync_quote_catalog('53690036',2026,now()-interval '8 min',j0,false)->>'status'='already_current','replay';
+ -- zmena kódu aj názvu naraz nesmie založiť druhú kartu
+ r:=public.spektra_sync_quote_catalog('53690036',2026,now()-interval '7 min 30 sec',(select jsonb_agg(case when e->>'id'='8' then e||'{"code":"NEW2","name":"Premenovana"}' else e end) from jsonb_array_elements(j0) e),false);
+ assert (r->>'new')::int=0 and (select count(*)=1 from public.pohoda_stocks where pohoda_card_id='8' and code='NEW2' and name='Premenovana')
+   and not exists(select 1 from public.pohoda_stocks where code='NEW'),'rename duplicated the card';
+ perform public.spektra_sync_quote_catalog('53690036',2026,now()-interval '7 min 20 sec',j0,false);
  select max(synced_at) into v from public.pohoda_stocks;
  -- iná karta s rovnakým ID v novom roku nesmie prepísať cenu pôvodnej
  r:=public.spektra_sync_quote_catalog('53690036',2027,now()-interval '7 min',(select jsonb_agg(case when e->>'id'='1' then e||'{"id":"2"}' when e->>'id'='2' then e||'{"id":"1"}' else e end) from jsonb_array_elements(j0) e),false);
