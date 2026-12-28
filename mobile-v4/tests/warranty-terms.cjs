@@ -24,3 +24,9 @@ test('app loads the terms before they are used',()=>{
   const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');
   assert.match(app,/js\/warranty-terms\.js/);assert.doesNotMatch(app,/SPEKTRA_CONSENT|SPEKTRA_WARRANTY_TERMS_VERSION/);
 });
+test('voluntary cover names the main parts and never limits statutory rights',()=>{
+  const ac=W.rows(W.V3,'','air_conditioning'),boiler=W.rows(W.V3,'','boiler');
+  assert.match(ac[2][1],/kompresor, ventilátor.*chladiva/);assert.match(boiler[2][1],/kotlové teleso/);assert.doesNotMatch(boiler[2][1]+boiler[3][1],/chladiv/);
+  assert.match(ac[0][1],/Prvé 2 roky.*aj bez ročného servisu/);assert.match(ac[3][1],/tesnenia, škrabance.*neobmedzujú zákonné práva/);
+  assert.match(W.headline(W.V3),/hlavné časti/);assert.doesNotMatch(W.headline(W.V2),/hlavné časti/);
+});

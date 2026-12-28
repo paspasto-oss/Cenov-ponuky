@@ -2847,7 +2847,6 @@ function pdfPresentationSubtitle(){
     type==='gas_boiler'?'Moderné a spoľahlivé vykurovanie domácnosti':
     type==='biomass'?'Efektívne vykurovanie biomasou':'Riešenie navrhnuté pre váš domov';
 }
-const SPEKTRA_WARRANTY='ZÁRUKA SPEKTRA 5 rokov na zariadenia pri pravidelnom ročnom servise.';
 function warrantyTermsVersion(){
   // Platný podpis drží znenie, ktoré zákazník podpísal; po zmene ponuky sa podpisuje aktuálne.
   const signed=SpektraWarrantyTerms.signedVersion(current?.warranty_consent);
@@ -2997,7 +2996,7 @@ function renderFinal(){
  const annual=service&&current.optional_services?.annual_service!==false
    ? '<div class="srow" style="margin-top:10px"><span>'+esc(service.label)+'</span><b>'+esc(service.price)+'</b></div><div class="sub">Účtuje sa pri vykonaní servisu a nezvyšuje cenu montáže.</div>'
    : '';
- const warranty=tradeQuote?'':'<div class="sub" style="margin-top:10px"><b>'+esc(SPEKTRA_WARRANTY)+'</b></div>'+warrantyConsentHtml();
+ const warranty=tradeQuote?'':'<div class="sub" style="margin-top:10px"><b>'+esc(SpektraWarrantyTerms.headline(warrantyTermsVersion()))+'</b></div>'+warrantyConsentHtml();
  const subsidy=calculateSubsidy();
  const subsidyHtml=subsidy.program==='green'
    ? '<div class="srow" style="margin-top:10px"><span>Orientačná dotácia Zelená domácnostiam</span><b>− '+eur(subsidy.estimated_amount)+'</b></div><div class="srow"><span>Orientačne po dotácii</span><b>'+eur(subsidy.estimated_after_subsidy)+'</b></div>'
@@ -3260,7 +3259,7 @@ function offerHtmlTechnical(){
   const materialScope=assembled?'':'<div style="margin-top:16px"><div style="font-weight:700;margin-bottom:5px">Rozsah materiálu</div><div style="color:#444;line-height:1.45">'+esc(materialScopeParts.join(' · '))+'</div></div>';
 
   const service=annualServiceInfo();
-  const annual=isTradeQuote(current)?'':'<div style="margin-top:16px"><div style="font-weight:700;margin-bottom:4px">Servis a záruka</div><div><b>'+esc(SPEKTRA_WARRANTY)+'</b>'+
+  const annual=isTradeQuote(current)?'':'<div style="margin-top:16px"><div style="font-weight:700;margin-bottom:4px">Servis a záruka</div><div><b>'+esc(SpektraWarrantyTerms.headline(warrantyTermsVersion()))+'</b>'+
     (!assembled&&service&&current.optional_services?.annual_service!==false
       ? '<br><span style="color:#555">'+esc(annualServiceText())+' Servis sa účtuje samostatne a nezvyšuje cenu montáže.</span>'
       : '')+'</div></div>';
@@ -3581,7 +3580,7 @@ function offerHtmlPresentation(){
         ?'<div data-pdf-note style="margin-top:4mm;padding:3mm;background:#f8fafb;border-left:2px solid #c20000;font-size:8px">'+esc(current.customer.note)+'</div>'
         :'')+
       SpektraQuotePhotos.pdfHtml(current)+
-      (assembled&&!isTradeQuote(current)?'<div style="margin-top:12px;font-size:9px"><b>'+esc(SPEKTRA_WARRANTY)+'</b></div>':'')+
+      (assembled&&!isTradeQuote(current)?'<div style="margin-top:12px;font-size:9px"><b>'+esc(SpektraWarrantyTerms.headline(warrantyTermsVersion()))+'</b></div>':'')+
       (isTradeQuote(current)?'':warrantyConsentHtml(true))+
       (assembled?SpektraQuoteWorkbenchOutput.renderAppendix(current,{model:outputModel,layout:'presentation',formatMoney:eur}):'')+
     '</div>'+
@@ -3599,7 +3598,7 @@ function offerHtmlPresentation(){
         '<div style="border-left:1px solid #dbe3e9;padding-left:4mm">'+
           (isTradeQuote(current)
             ? '<div style="display:flex;align-items:center;gap:5px;font-size:10.7px;color:#00539B;font-weight:900;margin-bottom:5px"><span style="color:#c20000;font-size:14px">◇</span>Ponuka podľa obhliadky</div><div style="font-size:7.8px;line-height:1.5">✓ Materiál a práca podľa zaznamenaného rozsahu<br>✓ Konečná cena sa potvrdí pred realizáciou</div>'
-            : '<div style="display:flex;align-items:center;gap:5px;font-size:10.7px;color:#00539B;font-weight:900;margin-bottom:5px"><span style="color:#c20000;font-size:14px">◇</span>Servis a záruka</div><div style="font-size:7.8px;line-height:1.5">✓ '+esc(SPEKTRA_WARRANTY)+(annual?'<br>✓ '+esc(annual):'')+'</div>')+
+            : '<div style="display:flex;align-items:center;gap:5px;font-size:10.7px;color:#00539B;font-weight:900;margin-bottom:5px"><span style="color:#c20000;font-size:14px">◇</span>Servis a záruka</div><div style="font-size:7.8px;line-height:1.5">✓ '+esc(SpektraWarrantyTerms.headline(warrantyTermsVersion()))+(annual?'<br>✓ '+esc(annual):'')+'</div>')+
         '</div>'+
       '</div>')+
       '<div style="margin-top:6mm;padding:3mm 0 0;border-top:1px solid #cfdbe3;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;color:#516474;font-size:7.3px">'+
@@ -3621,14 +3620,14 @@ function warrantyTermsHtml(){
     '<div style="color:#c20000;font-size:11px;font-weight:900">'+n+'.</div><div><div style="color:#00539B;font-size:10.5px;font-weight:800;margin-bottom:1.5mm">'+title+'</div><div style="font-size:9px;line-height:1.45">'+body+'</div></div></div>';
   return '<div style="box-sizing:border-box;width:210mm;height:297mm;padding:15mm 16mm 13mm;font-family:Arial,sans-serif;color:#173247;background:#fff;position:relative;overflow:hidden">'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:5mm;border-bottom:2px solid #00539B">'+
-      '<div><div style="display:flex;align-items:center;gap:5px;color:#173247;font-size:8px;font-weight:800;letter-spacing:1px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23c20000%22/%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/svg%3E" width="13" height="13" alt="" style="display:block;width:13px;height:13px;flex:0 0 auto"><span>SPEKTRA <span style="color:#c20000">i</span>NSTALL</span></div><div style="font-size:21px;line-height:1.1;font-weight:900;color:#00539B;margin-top:2mm">Podmienky 5-ročnej záruky</div><div style="font-size:9px;margin-top:2mm">ZÁRUKA SPEKTRA na zariadenie pri pravidelnom ročnom servise</div></div>'+
+      '<div><div style="display:flex;align-items:center;gap:5px;color:#173247;font-size:8px;font-weight:800;letter-spacing:1px"><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctitle%3ESpektra Install%3C/title%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%23c20000%22/%3E%3Cpath d=%22M16 73 H61 A9.5 9.5 0 0 0 61 54 H27 A9 9 0 0 1 27 36 H74 A8 8 0 0 1 82 44 V73%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%227.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2282%22 cy=%2224%22 r=%224.9%22 fill=%22%23fff%22/%3E%3C/svg%3E" width="13" height="13" alt="" style="display:block;width:13px;height:13px;flex:0 0 auto"><span>SPEKTRA <span style="color:#c20000">i</span>NSTALL</span></div><div style="font-size:21px;line-height:1.1;font-weight:900;color:#00539B;margin-top:2mm">Podmienky 5-ročnej záruky</div><div style="font-size:9px;margin-top:2mm">'+SpektraWarrantyTerms.subtitle(version)+'</div></div>'+
       '<div style="text-align:right;font-size:8px;line-height:1.45;color:#516474"><span data-pdf-warranty-folio>'+(assembled||SpektraQuoteRowOutput.detailed(current)?'Posledná strana':'Strana 2/2')+'</span><br>Č. ponuky: <b>'+esc(current.quote_no||'—')+'</b>'+(documentInfo.variant?'<br>'+esc(documentInfo.variant):'')+'</div>'+
     '</div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm;background:#f2f7fa;padding:3.5mm 4mm;margin:5mm 0 6mm;font-size:8.5px;line-height:1.45">'+
       '<div><b>Poskytovateľ záruky</b><br>Spektra Install s.r.o.<br>Hollého 210, 015 01 Rajec<br>IČO: 53690036</div>'+
       '<div><b>Zákazník a zariadenie</b><br>'+esc(current.customer?.name||'—')+'<br>'+esc(device||'Zariadenie uvedené v ponuke')+'<br>Identifikácia a sériové číslo: podľa dokladu o odovzdaní</div>'+
     '</div>'+
-    SpektraWarrantyTerms.rows(version,price).map(([title,body],i)=>row(i+1,title,body)).join('')+
+    SpektraWarrantyTerms.rows(version,price,current?.category||category).map(([title,body],i)=>row(i+1,title,body)).join('')+
     '<div style="position:absolute;bottom:12mm;left:16mm;right:16mm;border-top:1px solid #cbd9e1;padding-top:3mm;display:flex;justify-content:space-between;color:#60717d;font-size:7.5px"><span>Spektra Install s.r.o. · Hollého 210, 015 01 Rajec</span><span>Podmienky záruky · '+version+'</span></div>'+
   '</div>';
 }

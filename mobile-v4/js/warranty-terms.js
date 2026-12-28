@@ -46,17 +46,31 @@
     if(version===V3+'-prechod')return 'podľa § 621 Občianskeho zákonníka (zákon č. 40/1964 Zb.), ak je zmluva uzavretá do 30. 6. 2027, a podľa § 813 Občianskeho zákonníka (zákon č. 260/2026 Z. z.), ak je uzavretá od 1. 7. 2027';
     return 'podľa § 621 Občianskeho zákonníka (zákon č. 40/1964 Zb.)';
   }
-  function rowsV3(version,price){return [
-    ['Rozsah a trvanie',START+'Na ostatné práce a materiál sa táto dobrovoľná záruka nevzťahuje; zákonné práva podľa bodu 6 platia aj pre ne. Čas od nahlásenia vady do vykonania opravy sa do záručnej doby nepočíta.'],
-    ['Podmienka ročného servisu','Podmienkou záruky je odborný servis zariadenia najmenej raz v každom 12-mesačnom období od jeho odovzdania, v rozsahu predpísanom výrobcom. Servis môže vykonať Spektra alebo iná odborne spôsobilá osoba; zákazník nie je povinný objednať ho u nás. Doklady o servise si uchovajte a predložte pri uplatnení záruky. Servis je platená služba. '+price+'Ak sa servis v termíne nevykoná, dobrovoľná záruka sa nevzťahuje na vady, ktoré sa prejavia po tomto termíne, okrem vád, ktoré s vynechaným servisom preukázateľne nesúvisia. Vady nahlásené pred týmto termínom zostávajú kryté.'],
-    ['Čo záruka zahŕňa',COVER],['Čo záruka nezahŕňa',EXCLUDE],
-    ['Ako uplatniť záruku','Vadu nahláste čo najskôr po zistení, najneskôr do konca záručnej doby: telefón '+CONTACT.phone+', e-mail '+CONTACT.email+', alebo písomne na adresu uvedenú vyššie. Uveďte číslo ponuky, označenie a sériové číslo zariadenia, opis vady a kontakt; priložte doklad o kúpe alebo odovzdaní a doklady o ročných servisoch. Umožnite obhliadku a prístup k zariadeniu. Dostanete písomné potvrdenie o tom, kedy ste záruku uplatnili, a po oprave o jej vykonaní a trvaní.'],
-    ['Zákonné práva zákazníka','Zákazník, ktorý je spotrebiteľom, má voči predávajúcemu práva zo zodpovednosti za vady '+law(version)+'. Predávajúci zodpovedá za vady, ktoré má vec pri dodaní a ktoré sa prejavia do 2 rokov; po prvej oprave sa táto doba raz predĺži o 12 mesiacov. Zákazník má právo na bezplatnú opravu alebo výmenu, primeranú zľavu z ceny alebo odstúpenie od zmluvy za podmienok zákona. Tieto práva nie sú dobrovoľnou 5-ročnou zárukou dotknuté: neobmedzuje ich podmienka ročného servisu, výluky ani uplynutie záruky.']];}
-  function rows(version,price=''){
-    return version===V2?rowsV2(price&&'Cena ročného servisu: '+price+'. Doprava sa účtuje samostatne podľa miesta realizácie. ')
-      :rowsV3(version,price&&'Cena ročného servisu: '+price+'. ');
+  // Hlavné časti kryté dobrovoľnou zárukou podľa druhu zariadenia.
+  function parts(kind){
+    const cooling='kompresor, ventilátor, elektrické a elektronické časti a chladivový okruh vrátane chladiva';
+    const boiler='kotlové teleso, ventilátor, elektrické a elektronické časti';
+    return kind==='boiler'?boiler:['heat_pump','air_conditioning'].includes(kind)?cooling
+      :'pri klimatizácii a tepelnom čerpadle '+cooling+'; pri kotle '+boiler;
   }
-  const api={V2,V3,RELEASE,NEW_CODE,CONTACT,VERSIONS,dates,forQuote,signedVersion,consent,rows};
+  function rowsV3(version,price,kind){return [
+    ['Rozsah a trvanie','Prvé 2 roky zodpovedá predávajúci za vady zo zákona, aj bez ročného servisu (bod 6). Nad rámec zákona poskytuje Spektra Install s.r.o. na nové zariadenie z tejto cenovej ponuky, ktoré dodala a odborne nainštalovala, dobrovoľnú záruku až do 5 rokov, ak je zariadenie pravidelne servisované. Doba plynie odo dňa odovzdania zariadenia uvedeného v odovzdávacom alebo montážnom protokole. Čas od nahlásenia vady do vykonania opravy sa do nej nepočíta. Na ostatné práce a materiál sa dobrovoľná záruka nevzťahuje; zákonné práva platia aj pre ne.'],
+    ['Podmienka ročného servisu','Podmienkou dobrovoľnej záruky je odborný servis najmenej raz v každom 12-mesačnom období od odovzdania, v rozsahu predpísanom výrobcom. Zariadenie sa pri ňom skontroluje a vyčistí. Servis môže vykonať Spektra alebo iná odborne spôsobilá osoba; servisná zmluva s nami je dobrovoľná. Doklady o servise si uchovajte. Servis a prehliadka sú platené služby aj v záručnej dobe. '+price+'Ak sa servis v termíne nevykoná, dobrovoľná záruka sa nevzťahuje na vady, ktoré sa prejavia po tomto termíne, okrem vád, ktoré s vynechaným servisom preukázateľne nesúvisia. Vady nahlásené skôr zostávajú kryté.'],
+    ['Čo dobrovoľná záruka zahŕňa','Kryté sú hlavné časti zariadenia: '+parts(kind)+'. '+COVER],
+    ['Čo dobrovoľná záruka nezahŕňa','Nekryje bežné opotrebovanie, tesnenia, škrabance a iné vzhľadové poškodenia, pravidelnú údržbu, elektrické časti poškodené preukázateľným kolísaním napätia alebo prepätím v sieti a mechanické poškodenie'+(kind==='boiler'?'':' vrátane úniku chladiva, ktorý spôsobilo')+'. Nekryje ani poškodenie spôsobené nesprávnym používaním, neodborným zásahom, zanedbaním údržby, nevhodným médiom alebo palivom, mrazom či inou vonkajšou príčinou, a to v rozsahu, v akom táto okolnosť vadu spôsobila. Výluky v tomto bode neobmedzujú zákonné práva podľa bodu 6.'],
+    ['Ako uplatniť záruku','Vadu nahláste čo najskôr po zistení, najneskôr do konca záručnej doby: telefón '+CONTACT.phone+', e-mail '+CONTACT.email+', alebo písomne na adresu uvedenú vyššie. Uveďte číslo ponuky, označenie a sériové číslo zariadenia, opis vady a kontakt; priložte doklad o kúpe alebo odovzdaní a pri dobrovoľnej záruke doklady o ročných servisoch. Umožnite obhliadku a prístup k zariadeniu. Dostanete písomné potvrdenie o tom, kedy ste záruku uplatnili, a po oprave o jej vykonaní a trvaní.'],
+    ['Zákonné práva zákazníka','Zákazník, ktorý je spotrebiteľom, má voči predávajúcemu práva zo zodpovednosti za vady '+law(version)+'. Predávajúci zodpovedá za vady, ktoré má vec pri dodaní a ktoré sa prejavia do 2 rokov; po prvej oprave sa táto doba raz predĺži o 12 mesiacov. Zákazník má právo na bezplatnú opravu alebo výmenu, primeranú zľavu z ceny alebo odstúpenie od zmluvy za podmienok zákona. Tieto práva nie sú dobrovoľnou zárukou dotknuté: neobmedzuje ich podmienka ročného servisu, výluky ani uplynutie záruky.']];}
+  // Text na 1. strane musí sedieť s podmienkami: výhodnejšia reklama by mala prednosť pred záručným listom.
+  function headline(version){
+    return version===V2?'ZÁRUKA SPEKTRA 5 rokov na zariadenia pri pravidelnom ročnom servise.'
+      :'ZÁRUKA SPEKTRA až 5 rokov na hlavné časti zariadenia pri pravidelnom ročnom servise.';
+  }
+  function subtitle(version){return version===V2?'ZÁRUKA SPEKTRA na zariadenie pri pravidelnom ročnom servise':'ZÁRUKA SPEKTRA na hlavné časti zariadenia pri pravidelnom ročnom servise';}
+  function rows(version,price='',kind=''){
+    return version===V2?rowsV2(price&&'Cena ročného servisu: '+price+'. Doprava sa účtuje samostatne podľa miesta realizácie. ')
+      :rowsV3(version,price&&'Cena ročného servisu: '+price+'. ',kind);
+  }
+  const api={V2,V3,RELEASE,NEW_CODE,CONTACT,VERSIONS,dates,forQuote,signedVersion,consent,headline,subtitle,rows};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.SpektraWarrantyTerms=api;
 })(typeof window!=='undefined'?window:globalThis);
