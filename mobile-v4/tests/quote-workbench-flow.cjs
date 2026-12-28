@@ -275,7 +275,8 @@ test('undo after issuing creates R2 instead of overwriting the issued version',a
   const original=quote('draft-undo','draft'),{c,open,api}=environment(original);await open();
   await c.setQuoteItemField(1,'qty',9);assert.equal(c.current.id,original.id);
   const result=await c.prepareQuoteRowsForIssue();assert.equal(result.ok,true);const issued=clone(c.quotes.find(q=>q.id===original.id));assert.equal(issued.status,'ready');
-  await api.action('undo');assert.notEqual(c.current.id,original.id);assert.equal(c.current.status,'draft');assert.equal(c.current.items[1].qty,5);
+  await api.action('undo');assert.equal(c.current.id,original.id);assert.equal(c.current.items[1].qty,9);await api.action('edit-new-version');
+  assert.notEqual(c.current.id,original.id);assert.equal(c.current.status,'draft');assert.equal(c.current.items[1].qty,5);
   assert.equal(c.current.material_edits.assemblies.revision.number,2);assert.equal(c.current.material_edits.assemblies.revision.root_quote_no,issued.quote_no);
   assert.deepEqual(clone(c.quotes.find(q=>q.id===original.id)),issued);
 });
@@ -310,4 +311,46 @@ test('changed or deleted catalog selection cannot be confirmed with stale prices
  const {c,api,open,confirm,fill,calls,node}=environment(quote('guard','draft'));await open();
  const selected=stock();api.stockLinkDialog(1,selected);fill({wbLinkQty:'5'});c.stocks[0].sell_price_ex_vat=99;
  await confirm();assert.equal(calls.sends.length,0);assert.match(node('wbDialogError').textContent,/zmenila/);
+});
+
+async function openWithRoute(status){
+  const original={...quote('orig',status),customer:{name:'Lukáč Juro',phone:'1',address:'Rajecká Lesná'}};const e=environment(original);
+  e.c.SpektraDB.routeTransport=async()=>({round_trip_km:20,is_rajec:false,destination_label:'Rajecká Lesná'});
+  e.c.document.addEventListener=()=>{};
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/quote-transport.js'),'utf8').replace("typeof module==='object'&&module.exports",'false'),e.c);
+  await e.open(original.id);await new Promise(r=>setTimeout(r,900));return {...e,original};
+}
+test('opening an issued quote never creates a version by itself',async()=>{
+  for(const status of ['ready','sent']){
+    const {c,calls,original}=await openWithRoute(status);
+    assert.equal(c.quotes.length,2,status+': automatic transport created a new quote');assert.equal(calls.sends.length,0);assert.equal(c.current.id,original.id);
+  }
+});
+
+test('first edit of a prepared quote asks, and correcting in place keeps its number and creates no copy',async()=>{
+  const original={...quote('prep','ready'),_server_status:'ready',remote_id:'r1',sync_version:3,warranty_consent:undefined},{c,calls,open,api,node}=environment(original);await open();
+  await c.setQuoteItemField(1,'qty',7);
+  assert.equal(c.quotes.length,2);assert.equal(calls.sends.length,0);assert.equal(c.current.items[1].qty,5);assert.match(node('wbChoice').innerHTML,/Opraviť túto ponuku/);
+  await api.action('edit-in-place');
+  assert.equal(c.quotes.length,2);assert.equal(c.current.id,original.id);assert.equal(c.current.quote_no,original.quote_no);assert.equal(c.current.items[1].qty,7);
+  assert.equal(calls.sends.at(-1).status,'draft');assert.equal(calls.sends.at(-1).remote_id,'r1');
+  await c.setQuoteItemField(1,'qty',8);assert.equal(c.quotes.length,2);
+  const issued=await c.prepareQuoteRowsForIssue();assert.equal(issued.ok,true);assert.equal(c.current.status,'ready');assert.equal(c.current._edit_in_place,undefined);
+  await c.setQuoteItemField(1,'qty',9);assert.equal(c.current.items[1].qty,8,'asks again after the next PDF');assert.equal(c.quotes.length,2);
+});
+test('choosing a new version keeps the prepared quote and applies the pending edit once',async()=>{
+  const original={...quote('prep2','ready'),warranty_consent:undefined},{c,open,api}=environment(original);await open();
+  await c.setQuoteItemField(1,'qty',7);await api.action('edit-new-version');
+  assert.equal(c.quotes.length,3);assert.equal(c.current.items[1].qty,7);assert.equal(c.current.material_edits.assemblies.revision.number,2);
+  assert.deepEqual(clone(c.quotes.find(q=>q.id===original.id)),clone(original));
+});
+test('a signed prepared quote and a sent quote are never overwritten',async()=>{
+  for(const original of [quote('signed','ready'),{...quote('gone','sent'),warranty_consent:undefined},{...quote('race','ready'),_server_status:'sent',warranty_consent:undefined}]){
+    const {c,open}=environment(original);await open();await c.setQuoteItemField(1,'qty',7);
+    assert.notEqual(c.current.id,original.id);assert.equal(c.quotes.find(q=>q.id===original.id).items[1].qty,5);
+  }
+});
+test('an explicit new version also works from a draft',async()=>{
+  const original=quote('d','draft'),{c,open,api}=environment(original);await open();await api.beginRevision();
+  assert.equal(c.quotes.length,3);assert.equal(c.current.material_edits.assemblies.revision.root_id,'d');
 });

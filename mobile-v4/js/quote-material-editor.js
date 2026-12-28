@@ -220,6 +220,8 @@ async function prepareQuoteRowsForIssue(){
     const error='Pred vydaním ponuky doplňte predajné ceny všetkých položiek.';
     setQuoteMaterialStatus(error,true);return {ok:false,error};
   }
+  // Po vydaní sa pri ďalšej úprave znova pýtame: opraviť, alebo nová verzia.
+  delete owner._edit_in_place;
   if(draft)owner.status='ready';
   // Stage the immutable issued version through the durable outbox BEFORE an
   // asynchronous PDF render. The next edit must therefore create a revision.

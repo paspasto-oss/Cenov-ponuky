@@ -50,6 +50,8 @@
               const e=new Error('Starší miestny koncept nemá verziu servera. Zachovajte kópiu a načítajte pôvodnú ponuku zo servera.');
               e.code='40001';throw e;
             }
+            // Fotky pridané bez prihlásenia sa musia nahrať skôr, než vznikne nemenná kópia na odoslanie.
+            if(options.prepare){await options.prepare(q);if(row(id)!==q)continue;}
             const snapshot=clone(q);delete snapshot._outbox;
             q._outbox={request_id:uuid(),snapshot};
             store(); // Must be durable BEFORE sending; retry reuses this exact snapshot.
