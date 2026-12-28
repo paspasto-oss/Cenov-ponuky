@@ -122,9 +122,9 @@
     {
       "id": "hp_annual_service",
       "name": "Ročná servisná prehliadka tepelného čerpadla",
-      "default_price_inc_vat": 130,
+      "default_price_inc_vat": 184.5,
       "vat_pct": 23,
-      "default_price_ex_vat": 105.69,
+      "default_price_ex_vat": 150,
       "billing": "yearly_when_service_is_performed",
       "transport_note": "Doprava sa účtuje samostatne podľa miesta realizácie.",
       "optional_in_initial_quote": true,

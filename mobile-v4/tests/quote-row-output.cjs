@@ -24,7 +24,7 @@ function quote(patch={}){
 }
 function context(q){
   const c=vm.createContext({current:q,SpektraQuotePhotos:quotePhotos,console,Date,File,Blob,SpektraQuoteRowOutput:api,SpektraQuoteAssemblies:assemblies,SpektraQuoteWorkbenchOutput:workbenchOutput,SpektraRealizationDate:realizationDates,
-    POHODA_COMPANY_ICO:'53690036',SPEKTRA_WARRANTY:'Záruka Spektra',SPEKTRA_WARRANTY_TERMS_VERSION:'2026-09-28-v1',
+    POHODA_COMPANY_ICO:'53690036',SpektraCompany:require('../js/company.js'),SPEKTRA_WARRANTY:'Záruka Spektra',SPEKTRA_WARRANTY_TERMS_VERSION:'2026-09-28-v1',
     SPEKTRA_CONSENT:'Súhlasím s podmienkami uvedenými na 2. strane tejto ponuky.',
     ensureHeatPumpInstallationItem(){},recalcQuoteTotalsFromItems(){},ensurePdfTemplateState(){},ensurePdfImagesState(){},
     customerMaterialBundleName:()=> 'Montážny materiál',quoteRowIllustration:()=>'',stockImageUrls:()=>[],
