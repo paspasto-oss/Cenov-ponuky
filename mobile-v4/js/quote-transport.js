@@ -4,7 +4,8 @@
 const A=root.SpektraQuoteAssemblies||(typeof module==='object'?require('./quote-assemblies.js'):null);
 const round=n=>Math.round((n+Number.EPSILON)*100)/100;
 function number(x){if(x==null||String(x).trim()==='')throw Error('Doplňte hodnotu.');if(typeof x!=='string'&&typeof x!=='number')throw Error('Neplatná hodnota.');const raw=String(x).trim().replace(',','.');if(!/^\d+(?:\.\d+)?$/.test(raw))throw Error('Neplatná hodnota.');const n=Number(raw);if(!Number.isFinite(n)||n<0)throw Error('Neplatná nezáporná hodnota.');return n;}
-const locked=q=>['ready','sent','approved'].some(s=>q.status===s||q._server_status===s);
+// Oprava pripravenej ponuky pod rovnakým číslom sa správa ako koncept aj pred potvrdením servera.
+const locked=q=>['sent','approved'].includes(q.status)||(!q._edit_in_place&&['ready','sent','approved'].some(s=>q.status===s||q._server_status===s));
 const address=q=>String(q.customer?.realization_address||q.customer?.address||'').trim();
 function trips(hours,crew){crew=number(crew);if(!crew||!Number.isInteger(crew))throw Error('Počet montérov musí byť kladné celé číslo.');return Math.ceil(number(hours)/crew/8);}
 function price(km,count,rajec){km=number(km);count=number(count);if(!Number.isInteger(count))throw Error('Výjazdy musia byť celé číslo.');return round(count*(rajec?10:Math.max(25,km*.65)));}

@@ -1,0 +1,16 @@
+#quoteList .quoteGroup{border-top:1px solid var(--line)}
+#quoteList .quoteGroup>.row{border-top:0;padding-bottom:8px}
+.quoteVersionBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 12px}
+.quoteVersionToggle{min-height:44px;padding:0 4px;border:0;background:none;color:var(--t);font:inherit;font-weight:650;cursor:pointer;text-align:left}
+.quoteVersionBar .btn{min-height:44px}
+.quoteVersionNote{margin:-4px 16px 12px;font-size:13px;color:var(--m)}
+.quoteVersionList{margin:0 16px 14px;border-left:2px solid var(--line);padding-left:12px}
+.quoteVersionItem{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.quoteVersionItem:first-child{border-top:0}
+.quoteVersionItem .btn{flex:none;min-height:44px}
+.quoteVersionOpen{flex:1;min-width:0;display:grid;gap:4px;justify-items:start;padding:4px 0;border:0;background:none;color:var(--t);font:inherit;text-align:left;cursor:pointer}
+.quoteVersionHead{display:flex;justify-content:space-between;gap:10px;width:100%;font-variant-numeric:tabular-nums}
+.quoteVersionMeta{font-size:13px;color:var(--m);overflow-wrap:anywhere}
+.quoteVersionToggle:focus-visible,.quoteVersionOpen:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.wbEditChoice{display:grid;gap:10px;margin:14px 0}
+.wbEditChoice .btn{min-height:48px;width:100%}

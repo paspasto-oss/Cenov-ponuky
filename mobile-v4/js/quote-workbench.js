@@ -18,18 +18,34 @@
   function btn(action,label,data='',cls='ghost'){return '<button type="button" class="btn '+cls+'" data-wb-action="'+E(action)+'" '+data+'>'+E(label)+'</button>';}
   function select(label,id,options,selected,attrs=''){return '<label class="wbField"><span>'+E(label)+'</span><select id="'+E(id)+'" '+attrs+'>'+options.map(([v,t])=>'<option value="'+E(v)+'"'+(String(v)===String(selected)?' selected':'')+'>'+E(t)+'</option>').join('')+'</select></label>';}
   function status(message,error=false){state.status=message;state.error=error;const n=document.getElementById('wbStatus');if(n){n.textContent=message;n.classList.toggle('error',error);}}
-  function revisionLabel(q=current){const r=q?.material_edits?.assemblies?.revision;return r?(r.root_quote_no||r.parent_quote_no||'Ponuka')+' · revízia R'+r.number:'';}
+  function revisionLabel(q=current){const r=q?.material_edits?.assemblies?.revision;return r?(r.root_quote_no||r.parent_quote_no||'Ponuka')+' · verzia '+r.number:'';}
   function issued(q){return ['ready','sent','approved'].includes(q?.status)||['ready','sent','approved'].includes(q?._server_status);}
+  // Pripravenú (ešte neodoslanú) ponuku možno opraviť na mieste. Podpísaná alebo odoslaná sa nemení.
+  function needsChoice(q){return q?.status==='ready'&&!['sent','approved'].includes(q._server_status)&&!q._edit_in_place&&!q.warranty_consent?.accepted;}
+  function choiceDialog(then){
+    const q=current,exported=q.pohoda_offer_exported_at?'<div class="notice warn">Ponuka už bola exportovaná do POHODY. Pri oprave pod rovnakým číslom ju treba do POHODY preniesť znova.</div>':'';
+    // Samostatné okno: rozpísaný formulár pod ním musí zostať, úprava z neho ešte číta hodnoty.
+    closeChoice();state.choiceThen=then||null;state.choiceOwner=q.id;
+    const el=document.createElement('div');el.className='wbOverlay';el.id='wbChoice';
+    el.innerHTML='<section class="wbDialog" role="dialog" aria-modal="true" aria-label="Ako chcete ponuku upraviť?"><h2>Ako chcete ponuku upraviť?</h2><p>'+E(q.quote_no||'Ponuka')+' · '+E(q.customer?.name||'')+'</p>'+exported+'<div class="wbEditChoice">'+
+      btn('edit-in-place','Opraviť túto ponuku','','primary')+'<span class="sub">Číslo zostane rovnaké, pôvodné znenie sa prepíše.</span>'+
+      btn('edit-new-version','Vytvoriť novú verziu')+'<span class="sub">Terajšia ponuka zostane zachovaná medzi verziami.</span></div><div class="wbDialogActions">'+btn('close-choice','Zrušiť úpravu')+'</div></section>';
+    document.body.appendChild(el);bind(el);el.querySelector('button')?.focus();
+  }
+  function closeChoice(){document.getElementById('wbChoice')?.remove();state.choiceThen=null;}
   function snapshot(q){const out={};for(const k of formFields)if(q[k]!==undefined)out[k]=clone(q[k]);return out;}
   function remember(){state.undo.push(snapshot(current));if(state.undo.length>20)state.undo.shift();}
   function prepareEdit(){
     if(!current)throw new Error('Nie je otvorená ponuka.');
-    if(issued(current)){
+    if(current._edit_in_place&&!['sent','approved'].includes(current.status)&&root.SpektraQuoteMaterials.unlocked(current)){
+      // Odomknutie schválenej ponuky musí na server odísť v stave Na schválenie.
+      if(current._server_status!=='approved')current.status='draft';
+    }else if(issued(current)){
       const original=current;
       current=A().createRevision(original,quotes,{id:root.SpektraQuoteStorage.uuid(),now:Date.now()});
       state.owner=current.id;state.undo=[];
       quoteRowsEditorActive=true;
-      status('Úpravy sa ukladajú ako nová revízia. Pôvodná ponuka '+(original.quote_no||'')+' zostáva zachovaná.');
+      status('Úpravy sa ukladajú ako nová verzia. Pôvodná ponuka '+(original.quote_no||'')+' zostáva zachovaná.');
     }
     A().init(current);
     return current;
@@ -39,6 +55,7 @@
       if(!current)throw new Error('Nie je otvorená ponuka.');
       // Validate on a draft copy before creating a new revision or touching rows.
       const trial=clone(current);trial.status='draft';delete trial._server_status;A().init(trial);change(trial);root.SpektraQuoteTransport?.invalidate(trial);
+      if(needsChoice(current)){const owner=current.id;choiceDialog(()=>current?.id===owner||A().inspect(current).revision?.parent_id===owner?mutate(message,change,{renderRows:true}):null);return {ok:false,stale:true,choice:true};}
       prepareEdit();remember();change(current);root.SpektraQuoteTransport?.invalidate(current);delete current.warranty_consent;
       const owner=current,pending=saveQuoteMaterialChange(message,renderRows),token=owner._edit_token;
       const saved=await pending;
@@ -81,7 +98,10 @@
     return result;
   }
   async function beginRevision(){
-    try{prepareEdit();openQuoteRows();state.tab='items';render();return await saveQuoteMaterialChange('Vytvorená nová revízia ponuky.',true);}catch(e){status(e.message,true);}
+    try{
+      if(current)delete current._edit_in_place;
+      if(current&&!issued(current)){current=A().createRevision(current,quotes,{id:root.SpektraQuoteStorage.uuid(),now:Date.now()});state.owner=current.id;state.undo=[];}
+      else prepareEdit();openQuoteRows();state.tab='items';render();return await saveQuoteMaterialChange('Vytvorená nová verzia ponuky.',true);}catch(e){status(e.message,true);}
   }
   async function quickStart(){
     if(!current)startWizard();
@@ -97,6 +117,7 @@
   }
   function onOpen(){
     if(!current||!A()||!S())return;
+    closeChoice();
     if(state.owner!==current.id){closeDialog();state.owner=current.id;state.tab=current.items?.length?'items':'assemblies';state.undo=[];state.picked={};state.search={};state.parameters={};state.preview=null;state.status='';state.error=false;}
     render();loadLibrary().catch(e=>status('Knižnicu sa nepodarilo načítať: '+e.message,true));
   }
@@ -107,7 +128,7 @@
     const groups=A().groups(current),r=revisionLabel(),isIssued=issued(current);
     let body='<div class="wbCustomerLine"><span>'+E(r||'')+'</span>'+btn('customer','Upraviť kontakt')+'</div>';
     body+='<div class="wbTabs" role="tablist" aria-label="Cenová ponuka">'+[['assemblies','Zostavy'],['items','Položky'],['preview','Náhľad']].map(([id,label])=>'<button type="button" role="tab" aria-selected="'+(state.tab===id)+'" data-wb-action="tab" data-id="'+id+'">'+label+'</button>').join('')+'</div>';
-    if(isIssued)body+='<div class="wbReadOnly">Prvá úprava vytvorí novú revíziu. Vydaná verzia zostane uložená.</div>';
+    if(isIssued&&!current._edit_in_place)body+='<div class="wbReadOnly">'+(needsChoice(current)?'Ponuka je pripravená na schválenie. Pri prvej úprave si vyberiete, či ju opravíte alebo vytvoríte novú verziu.':'Prvá úprava vytvorí novú verziu. Vydaná ponuka zostane uložená.')+'</div>';
     body+='<div id="wbStatus" class="wbStatus'+(state.error?' error':'')+'" role="status" aria-live="polite">'+E(state.status)+'</div>';
     body+='<div class="wbPanel" role="tabpanel">'+(state.tab==='assemblies'?assembliesPanel(groups):state.tab==='preview'?previewPanel():itemsPanel(groups))+'</div>';
     body+=root.SpektraQuoteTransport?.panel(current)||'';
@@ -544,6 +565,15 @@
       if(name==='preview-scenario'){previewScenario();return;}
       if(name==='close-dialog'){closeDialog();return;}
       if(name==='confirm-dialog'){if(state.dialogOwner!==current?.id)throw new Error('Otvorená ponuka sa zmenila. Zavrite toto okno a zopakujte úpravu.');const fn=state.dialogConfirm;if(fn){node.disabled=true;try{await fn();}finally{node.disabled=false;}}return;}
+      if(name==='close-choice'){closeChoice();if(!document.getElementById('wbOverlay')){render();renderQuoteMaterialEditor();}status('Úprava bola zrušená, ponuka sa nezmenila.');return;}
+      if(name==='edit-in-place'||name==='edit-new-version'){
+        const then=state.choiceThen,stale=state.choiceOwner!==current?.id;closeChoice();
+        if(stale)throw new Error('Otvorená ponuka sa zmenila. Zopakujte úpravu.');
+        if(name==='edit-in-place'){current._edit_in_place=true;if(!then){render();status('Opravujete ponuku '+(current.quote_no||'')+'. Číslo sa nezmení.');}}
+        else await beginRevision();
+        if(then){const saved=await then();if(saved?.ok)closeDialog();}
+        return;
+      }
       if(name==='customer'){customerDialog();return;}
       if(name==='catalog'||name==='text'){tab('items');toggleQuoteAddPanel(name==='catalog'?'catalog':'manual');if(name==='text'){document.getElementById('quoteManualKind').value='text';updateQuoteManualKind();}return;}
       if(name==='new-custom'){groupDialog(null,true);return;}
@@ -554,6 +584,7 @@
       if(name==='optional-group'){await mutate('Skupina je pripravená ako voliteľný doplnok.',q=>{const g=A().groups(q).find(x=>x.id===id);if(!g)throw new Error('Skupina sa nenašla.');A().addOptional(q,{name:g.name,kind:g.kind,groups:[g],items:g.rows});A().removeGroup(q,id);});return;}
       if(name==='undo'){
         if(!state.undo.length){status('Nie je dostupná predchádzajúca úprava.');return;}
+        if(needsChoice(current)){const kept=state.undo.slice();choiceDialog(()=>{state.undo=kept;return action('undo',node);});return;}
         const previous=state.undo.pop();prepareEdit();const revision=clone(A().inspect(current).revision||null);
         for(const k of formFields){if(previous[k]===undefined)delete current[k];else current[k]=clone(previous[k]);}
         A().init(current);if(revision)current.material_edits.assemblies.revision=revision;delete current.warranty_consent;
@@ -642,6 +673,6 @@
       A().addRows(q,group.id,temp.items,{origin:'manual'});
     });if(result.ok&&!result.stale)resetManualQuoteForm();return result;
   }
-  const api={addCatalog,addManual,onOpen,render,tab,action,savedTemplates,changeRow,setRealizationDate,mutate,prepareEdit,beginRevision,quickStart,revisionLabel,rowControls,rowGroupControl,bindRows,marginWarning,priceDialog,loadLibrary,stockLinkDialog};
+  const api={addCatalog,addManual,onOpen,render,tab,action,savedTemplates,changeRow,setRealizationDate,mutate,prepareEdit,beginRevision,issued,quickStart,revisionLabel,rowControls,rowGroupControl,bindRows,marginWarning,priceDialog,loadLibrary,stockLinkDialog};
   root.SpektraQuoteWorkbench=api;
 })(typeof window==='object'?window:globalThis);
