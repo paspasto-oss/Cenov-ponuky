@@ -1150,14 +1150,14 @@
           "unit": "rok",
           "required": false,
           "mapping_status": "needs_service_card",
-          "default_sell_price_ex_vat": 105.69,
-          "default_sell_price_inc_vat": 130,
+          "default_sell_price_ex_vat": 150,
+          "default_sell_price_inc_vat": 184.5,
           "vat_pct": 23,
           "visible_to_customer": true,
           "customer_group": "Servis a záruka",
           "charge_mode": "future_annual_service",
           "include_in_initial_total": false,
-          "note": "130 € s DPH za každú vykonanú ročnú prehliadku. Doprava sa účtuje samostatne podľa miesta realizácie. V úvodnej ponuke sa zobrazuje informačne a nezvyšuje cenu montáže. Povinnosť pre predĺženú záruku závisí od výrobcu/programu."
+          "note": "Cena podľa karty TC-SERV-M (monoblok) alebo TC-SERV-S (split) za každú vykonanú ročnú prehliadku. Doprava sa účtuje samostatne podľa miesta realizácie. V úvodnej ponuke sa zobrazuje informačne a nezvyšuje cenu montáže. Povinnosť pre predĺženú záruku závisí od výrobcu/programu."
         }
       ]
     },

@@ -222,6 +222,7 @@ async function prepareQuoteRowsForIssue(){
   }
   // Po vydaní sa pri ďalšej úprave znova pýtame: opraviť, alebo nová verzia.
   delete owner._edit_in_place;
+  if(draft&&typeof freezeOfferTerms==='function')freezeOfferTerms();
   if(draft)owner.status='ready';
   // Stage the immutable issued version through the durable outbox BEFORE an
   // asynchronous PDF render. The next edit must therefore create a revision.
