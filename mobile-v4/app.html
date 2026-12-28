@@ -33,6 +33,8 @@
 <link rel="stylesheet" href="js/quote-material-editor.css?v=20261008-code1">
 <script src="js/quote-photos.js?v=20261223-foto1"></script>
 <script src="js/quote-groups.js?v=20261228-verzie1"></script>
+<script src="js/company.js?v=20261229-zaruka1"></script>
+<script src="js/service-prices.js?v=20261229-zaruka1"></script>
 <script src="js/warranty-terms.js?v=20261229-zaruka1"></script>
 <script src="js/job-link.js?v=20261223-foto1"></script>
 <script src="js/quote-materials.js?v=20261026-unlock1"></script>
@@ -294,7 +296,7 @@
       <label class="row" style="cursor:pointer;margin-top:10px">
         <div>
           <b>Ročný servis plynového kotla</b>
-          <small>80 € / rok + doprava podľa miesta realizácie · nezvyšuje cenu montáže</small>
+          <small data-annual-service-price></small>
         </div>
         <input id="gasAnnualServiceToggle" type="checkbox" checked style="width:24px;height:24px" onchange="toggleBoilerAnnualService()">
       </label>
@@ -304,7 +306,7 @@
       <label class="row" style="cursor:pointer">
         <div>
           <b>Ročný servis kotla na biomasu</b>
-          <small>80 € / rok + doprava podľa miesta realizácie · účtuje sa pri vykonaní servisu</small>
+          <small data-annual-service-price></small>
         </div>
         <input id="biomassAnnualServiceToggle" type="checkbox" checked style="width:24px;height:24px" onchange="toggleBiomassAnnualService()">
       </label>
@@ -325,12 +327,12 @@
       <label class="row" style="cursor:pointer;margin-top:10px">
         <div>
           <b>Ročná servisná prehliadka TČ</b>
-          <small id="hpAnnualServicePrice">130 € / rok + doprava podľa miesta realizácie · účtuje sa až pri vykonaní prehliadky</small>
+          <small data-annual-service-price></small>
         </div>
         <input id="annualServiceToggle" type="checkbox" checked style="width:24px;height:24px" onchange="toggleAnnualService()">
       </label>
       <div id="annualServiceNote" class="notice" style="margin-top:10px">
-        Ročný servis sa zobrazuje samostatne a nezvyšuje cenu montáže. ZÁRUKA SPEKTRA 5 rokov na zariadenia pri pravidelnom ročnom servise.
+        Ročný servis sa zobrazuje samostatne a nezvyšuje cenu montáže. ZÁRUKA SPEKTRA až 5 rokov na hlavné časti zariadenia pri pravidelnom ročnom servise.
       </div>
     </div>
     <div id="acAnnualServiceCard" class="card hidden">
@@ -338,11 +340,11 @@
       <label class="row" style="cursor:pointer">
         <div>
           <b>Ročný servis klimatizácie</b>
-          <small>69 € / 1 split jednotku / rok · účtuje sa pri vykonaní servisu</small>
+          <small data-annual-service-price></small>
         </div>
         <input id="acAnnualServiceToggle" type="checkbox" checked style="width:24px;height:24px" onchange="toggleAcAnnualService()">
       </label>
-      <div class="notice" style="margin-top:10px">ZÁRUKA SPEKTRA 5 rokov na zariadenia pri pravidelnom ročnom servise.</div>
+      <div class="notice" style="margin-top:10px">ZÁRUKA SPEKTRA až 5 rokov na hlavné časti zariadenia pri pravidelnom ročnom servise.</div>
     </div>
     <div id="subsidyCard" class="card">
       <h2>Dotácia</h2>
@@ -2167,8 +2169,8 @@ function syncOptionalUI(){
   if(acCard)acCard.classList.toggle('hidden',activeCategory!=='air_conditioning');
   const acAnnual=document.getElementById('acAnnualServiceToggle');
   if(acAnnual)acAnnual.checked=current?.optional_services?.annual_service!==false;
-  const hpServicePrice=document.getElementById('hpAnnualServicePrice');
-  if(hpServicePrice&&activeCategory==='heat_pump')hpServicePrice.textContent=annualServiceInfo().price+' · účtuje sa pri vykonaní prehliadky';
+  const servicePrice=annualServiceInfo()?.price;
+  document.querySelectorAll('[data-annual-service-price]').forEach(el=>{el.textContent=servicePrice?servicePrice+' · účtuje sa až pri vykonaní, nezvyšuje cenu montáže':'';});
   const tankRow=document.getElementById('boilerDhwTankRow');
   const tankToggle=document.getElementById('boilerDhwTankToggle');
   const tankEligible=showBoilerGas && (current?.device?.dhw_mode||recommendation?.dhw_mode||'none')==='none';
@@ -2930,6 +2932,7 @@ async function saveWarrantySignature(){
     signed_at:new Date().toISOString(),
     offer_key:warrantyOfferKey(SpektraWarrantyTerms.forQuote(current))
   };
+  freezeOfferTerms();
   closeWarrantySignature();
   await upsertCurrent();renderFinal();
 }
@@ -2955,15 +2958,20 @@ function backFromFinal(){
   }
   go('step4');
 }
+function offerTermsFrozen(){return !!current&&((!!current.status&&current.status!=='draft')||!!warrantySignature());}
 function annualServiceInfo(){
-  const activeCategory=current?.category||category;
-  if(activeCategory==='heat_pump'){
-    return {label:'Ročná servisná prehliadka tepelného čerpadla',price:'130 € / rok + doprava podľa miesta realizácie'};
-  }
-  if(activeCategory==='air_conditioning')return {label:'Ročný servis klimatizácie',price:'69 € / 1 split jednotku / rok'};
-  if(activeCategory==='boiler'&&current?.boiler_type==='gas')return {label:'Ročný servis plynového kotla',price:'80 € / rok + doprava podľa miesta realizácie'};
-  if(activeCategory==='boiler')return {label:'Ročný servis kotla na biomasu',price:'80 € / rok + doprava podľa miesta realizácie'};
-  return null;
+  const saved=current?.optional_services?.offer_terms?.service;
+  if(saved?.price&&offerTermsFrozen())return saved;
+  const args={category:current?.category||category,boilerType:current?.boiler_type,system:current?.system_type};
+  // Skôr odoslané ponuky ostávajú s cenou, ktorú zákazník dostal.
+  if(warrantyTermsVersion()===SpektraWarrantyTerms.V2)return SpektraServicePrices.previous(args);
+  return SpektraServicePrices.info(args,code=>stockByCodeMap.get(norm(code)));
+}
+function freezeOfferTerms(){
+  // Pri vydaní, odoslaní, schválení a podpise uložíme cenu servisu a znenie záruky.
+  if(!current||isTradeQuote(current)||(offerTermsFrozen()&&current.optional_services?.offer_terms))return;
+  const service=annualServiceInfo(),warranty=warrantyTermsVersion();
+  current.optional_services={...(current.optional_services||{}),offer_terms:{warranty,service}};
 }
 function annualServiceText(){
   const service=annualServiceInfo();
@@ -3074,7 +3082,7 @@ async function approveQuote(){
   if(!current)return;
   if(!current.price_complete||!current.items?.length){alert('Schváliť možno iba ponuku s kompletnými cenami.');return;}
   const edited=current,previousStatus=current.status;
-  delete current._edit_in_place;current.status='approved';const result=await upsertCurrent();
+  delete current._edit_in_place;freezeOfferTerms();current.status='approved';const result=await upsertCurrent();
   if(!result?.ok&&/^(22|23502|23514)/.test(result?.code||'')){
     edited.status=previousStatus;const local=quotes.find(q=>q.id===edited.id);
     if(local){local.status=previousStatus;local._outbox=null;}
@@ -3296,7 +3304,7 @@ function offerHtmlTechnical(){
   return '<div data-pdf-layout="technical" style="width:190mm;min-height:277mm;padding:10mm 9mm 8mm;font-family:Arial,sans-serif;color:#111;background:#fff;font-size:10.5px;line-height:1.35;position:relative">'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:26px">'+
       '<div style="font-size:9px;color:#666;line-height:1.45">'+
-        'Spektra Install s.r.o.<br>Hollého 210, 015 01 Rajec<br>IČO: 53690036 · IČ DPH: SK2121464047'+
+        SpektraCompany.name+'<br>Sídlo: '+SpektraCompany.seat+'<br>Prevádzka: '+SpektraCompany.shop+'<br>IČO: '+SpektraCompany.ico+' · IČ DPH: '+SpektraCompany.icdph+'<br>'+SpektraCompany.phone+' · '+SpektraCompany.email+
       '</div>'+
       '<div style="display:flex;align-items:center;gap:10px">'+
         '<div style="width:38px;height:38px;border:5px solid #c20000;border-right-color:transparent;border-radius:50%"></div>'+
@@ -3352,7 +3360,7 @@ function offerHtmlTechnical(){
     (assembled?SpektraQuoteWorkbenchOutput.renderAppendix(current,{model:outputModel,layout:'technical',formatMoney:eur}):'')+
 
     '<div data-pdf-footer style="position:absolute;left:9mm;right:9mm;bottom:8mm;border-top:1px solid #888;padding-top:5px;display:flex;justify-content:space-between;color:#555;font-size:8px">'+
-      '<div>Spektra Install s.r.o.<br>Hollého 210, 015 01 Rajec</div>'+
+      '<div>'+SpektraCompany.name+' · '+SpektraCompany.phone+' · '+SpektraCompany.email+'<br>Prevádzka: '+SpektraCompany.shop+'</div>'+
       '<div style="text-align:right"><a data-pdf-link href="https://www.spektrainstall.sk/" target="_blank" style="color:#00539B;text-decoration:none;font-weight:700">www.spektrainstall.sk</a> · <a data-pdf-link href="https://www.spektrashop.sk/" target="_blank" style="color:#00539B;text-decoration:none;font-weight:700">www.spektrashop.sk</a></div>'+
     '</div>'+
   '</div>';
@@ -3602,7 +3610,7 @@ function offerHtmlPresentation(){
         '</div>'+
       '</div>')+
       '<div style="margin-top:6mm;padding:3mm 0 0;border-top:1px solid #cfdbe3;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;color:#516474;font-size:7.3px">'+
-        '<div><b style="color:#173247">Spektra Install s.r.o.</b><br>Hollého 210, 015 01 Rajec</div>'+
+        '<div><b style="color:#173247">'+SpektraCompany.name+'</b><br>Prevádzka: '+SpektraCompany.shop+'<br>'+SpektraCompany.phone+' · '+SpektraCompany.email+'</div>'+
         '<div style="text-align:center"><a data-pdf-link href="https://www.spektrainstall.sk/" target="_blank" style="color:#00539B;text-decoration:none;font-weight:700">www.spektrainstall.sk</a><br><a data-pdf-link href="https://www.spektrashop.sk/" target="_blank" style="color:#00539B;text-decoration:none;font-weight:700">www.spektrashop.sk</a></div>'+
         '<div style="text-align:right;color:#00539B;font-style:italic;font-size:9px">Spoľahlivé riešenia<br>pre váš domov</div>'+
       '</div>'+
@@ -3624,11 +3632,11 @@ function warrantyTermsHtml(){
       '<div style="text-align:right;font-size:8px;line-height:1.45;color:#516474"><span data-pdf-warranty-folio>'+(assembled||SpektraQuoteRowOutput.detailed(current)?'Posledná strana':'Strana 2/2')+'</span><br>Č. ponuky: <b>'+esc(current.quote_no||'—')+'</b>'+(documentInfo.variant?'<br>'+esc(documentInfo.variant):'')+'</div>'+
     '</div>'+
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4mm;background:#f2f7fa;padding:3.5mm 4mm;margin:5mm 0 6mm;font-size:8.5px;line-height:1.45">'+
-      '<div><b>Poskytovateľ záruky</b><br>Spektra Install s.r.o.<br>Hollého 210, 015 01 Rajec<br>IČO: 53690036</div>'+
+      '<div><b>Poskytovateľ záruky</b><br>'+SpektraCompany.name+'<br>Sídlo: '+SpektraCompany.seat+'<br>Prevádzka: '+SpektraCompany.shop+'<br>IČO: '+SpektraCompany.ico+' · IČ DPH: '+SpektraCompany.icdph+'</div>'+
       '<div><b>Zákazník a zariadenie</b><br>'+esc(current.customer?.name||'—')+'<br>'+esc(device||'Zariadenie uvedené v ponuke')+'<br>Identifikácia a sériové číslo: podľa dokladu o odovzdaní</div>'+
     '</div>'+
     SpektraWarrantyTerms.rows(version,price,current?.category||category).map(([title,body],i)=>row(i+1,title,body)).join('')+
-    '<div style="position:absolute;bottom:12mm;left:16mm;right:16mm;border-top:1px solid #cbd9e1;padding-top:3mm;display:flex;justify-content:space-between;color:#60717d;font-size:7.5px"><span>Spektra Install s.r.o. · Hollého 210, 015 01 Rajec</span><span>Podmienky záruky · '+version+'</span></div>'+
+    '<div style="position:absolute;bottom:12mm;left:16mm;right:16mm;border-top:1px solid #cbd9e1;padding-top:3mm;display:flex;justify-content:space-between;color:#60717d;font-size:7.5px"><span>'+SpektraCompany.name+' · '+SpektraCompany.seat+'</span><span>Podmienky záruky · '+version+'</span></div>'+
   '</div>';
 }
 function offerHtml(){
@@ -3871,7 +3879,7 @@ async function shareEmail(){
 
 async function shareNative(){return sharePdf()}
 
-function markSent(){if(isQuotePriceLocked())return;delete current._edit_in_place;current.status='sent';upsertCurrent()}
+function markSent(){if(isQuotePriceLocked())return;delete current._edit_in_place;freezeOfferTerms();current.status='sent';upsertCurrent()}
 
 async function printPDF(){
   // Otvoríme kartu synchronne, aby mobilný prehliadač nezablokoval popup.
@@ -4089,10 +4097,10 @@ window.addEventListener('online',()=>syncQuotes(true,true));
 window.addEventListener('focus',()=>syncQuotes(false,true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncQuotes(false,true)});
 </script>
-<script src="js/quote-material-editor.js?v=20261228-verzie1"></script>
+<script src="js/quote-material-editor.js?v=20261229-zaruka1"></script>
 <script src="js/quote-transport.js?v=20261228-verzie1"></script>
 <script src="js/quote-workbench.js?v=20261228-verzie1"></script>
-<script src="js/inspections.js?v=20261227-trasa1"></script>
+<script src="js/inspections.js?v=20261229-zaruka1"></script>
 <script src="js/home-toolbar.js?v=20261011-route1"></script>
 <script src="js/contacts.js?v=20261105-sync1"></script>
 <script src="js/spektra-servis-bridge.js?v=20261223-foto1"></script>

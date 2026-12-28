@@ -5,7 +5,7 @@
   const V2='2026-10-11-v2',V3='2026-12-29-v3';
   const RELEASE='2026-12-29';      // od tohto dňa sa používa znenie V3
   const NEW_CODE='2027-07-01';     // účinnosť zákona č. 260/2026 Z. z.
-  const CONTACT={phone:'0918 109 234',email:'spektrainstall@gmail.com',web:'www.spektrainstall.sk'};
+  const CONTACT=typeof module!=='undefined'&&module.exports?require('./company.js'):root.SpektraCompany;
   const VERSIONS=[V2,V3,V3+'-prechod',V3+'-2027'];
   const day=x=>{
     if(typeof x==='string'&&/^\d{4}-\d{2}-\d{2}/.test(x)&&x.length===10)return x;
@@ -18,6 +18,8 @@
     return {issued,valid:q?.valid_until?day(q.valid_until):day(end)};
   }
   function forQuote(q){
+    const saved=q?.optional_services?.offer_terms?.warranty;
+    if(q?.status&&q.status!=='draft'&&VERSIONS.includes(saved))return saved;
     const {issued,valid}=dates(q);
     if(['sent','approved'].includes(q?.status)&&issued<RELEASE)return V2;
     // Rozhoduje deň uzavretia zmluvy. Ak platnosť ponuky presahuje 1. 7. 2027, uvedú sa obidva zákony.
@@ -58,7 +60,7 @@
     ['Podmienka ročného servisu','Podmienkou dobrovoľnej záruky je odborný servis najmenej raz v každom 12-mesačnom období od odovzdania, v rozsahu predpísanom výrobcom. Zariadenie sa pri ňom skontroluje a vyčistí. Servis môže vykonať Spektra alebo iná odborne spôsobilá osoba; servisná zmluva s nami je dobrovoľná. Doklady o servise si uchovajte. Servis a prehliadka sú platené služby aj v záručnej dobe. '+price+'Ak sa servis v termíne nevykoná, dobrovoľná záruka sa nevzťahuje na vady, ktoré sa prejavia po tomto termíne, okrem vád, ktoré s vynechaným servisom preukázateľne nesúvisia. Vady nahlásené skôr zostávajú kryté.'],
     ['Čo dobrovoľná záruka zahŕňa','Kryté sú hlavné časti zariadenia: '+parts(kind)+'. '+COVER],
     ['Čo dobrovoľná záruka nezahŕňa','Nekryje bežné opotrebovanie, tesnenia, škrabance a iné vzhľadové poškodenia, pravidelnú údržbu, elektrické časti poškodené preukázateľným kolísaním napätia alebo prepätím v sieti a mechanické poškodenie'+(kind==='boiler'?'':' vrátane úniku chladiva, ktorý spôsobilo')+'. Nekryje ani poškodenie spôsobené nesprávnym používaním, neodborným zásahom, zanedbaním údržby, nevhodným médiom alebo palivom, mrazom či inou vonkajšou príčinou, a to v rozsahu, v akom táto okolnosť vadu spôsobila. Výluky v tomto bode neobmedzujú zákonné práva podľa bodu 6.'],
-    ['Ako uplatniť záruku','Vadu nahláste čo najskôr po zistení, najneskôr do konca záručnej doby: telefón '+CONTACT.phone+', e-mail '+CONTACT.email+', alebo písomne na adresu uvedenú vyššie. Uveďte číslo ponuky, označenie a sériové číslo zariadenia, opis vady a kontakt; priložte doklad o kúpe alebo odovzdaní a pri dobrovoľnej záruke doklady o ročných servisoch. Umožnite obhliadku a prístup k zariadeniu. Dostanete písomné potvrdenie o tom, kedy ste záruku uplatnili, a po oprave o jej vykonaní a trvaní.'],
+    ['Ako uplatniť záruku','Vadu nahláste čo najskôr po zistení, najneskôr do konca záručnej doby: telefón '+CONTACT.phone+', e-mail '+CONTACT.email+', alebo písomne na adresu sídla či prevádzky. Uveďte číslo ponuky, označenie a sériové číslo zariadenia, opis vady a kontakt; priložte doklad o kúpe alebo odovzdaní a pri dobrovoľnej záruke doklady o ročných servisoch. Umožnite obhliadku a prístup k zariadeniu. Dostanete písomné potvrdenie o tom, kedy ste záruku uplatnili, a po oprave o jej vykonaní a trvaní.'],
     ['Zákonné práva zákazníka','Zákazník, ktorý je spotrebiteľom, má voči predávajúcemu práva zo zodpovednosti za vady '+law(version)+'. Predávajúci zodpovedá za vady, ktoré má vec pri dodaní a ktoré sa prejavia do 2 rokov; po prvej oprave sa táto doba raz predĺži o 12 mesiacov. Zákazník má právo na bezplatnú opravu alebo výmenu, primeranú zľavu z ceny alebo odstúpenie od zmluvy za podmienok zákona. Tieto práva nie sú dobrovoľnou zárukou dotknuté: neobmedzuje ich podmienka ročného servisu, výluky ani uplynutie záruky.']];}
   // Text na 1. strane musí sedieť s podmienkami: výhodnejšia reklama by mala prednosť pred záručným listom.
   function headline(version){

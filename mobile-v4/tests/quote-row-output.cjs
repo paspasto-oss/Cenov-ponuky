@@ -25,7 +25,7 @@ function quote(patch={}){
 }
 function context(q){
   const c=vm.createContext({current:q,SpektraQuotePhotos:quotePhotos,console,Date,File,Blob,SpektraQuoteRowOutput:api,SpektraQuoteAssemblies:assemblies,SpektraQuoteWorkbenchOutput:workbenchOutput,SpektraRealizationDate:realizationDates,
-    POHODA_COMPANY_ICO:'53690036',category:'',SpektraWarrantyTerms:warrantyTerms,
+    POHODA_COMPANY_ICO:'53690036',category:'',SpektraWarrantyTerms:warrantyTerms,SpektraCompany:require('../js/company.js'),
     ensureHeatPumpInstallationItem(){},recalcQuoteTotalsFromItems(){},ensurePdfTemplateState(){},ensurePdfImagesState(){},
     customerMaterialBundleName:()=> 'Montážny materiál',quoteRowIllustration:()=>'',stockImageUrls:()=>[],
     getPdfBannerUrl:()=>'',getPdfBannerType:()=> 'gas_boiler',pdfPresentationSubtitle:()=> 'Riešenie',absolutePdfUrl:url=>url,
