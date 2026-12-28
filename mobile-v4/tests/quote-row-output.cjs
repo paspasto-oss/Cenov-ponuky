@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const api=require('../js/quote-row-output.js');
 const assemblies=require('../js/quote-assemblies.js');
 const workbenchOutput=require('../js/quote-workbench-output.js');
+const warrantyTerms=require('../js/warranty-terms.js');
 const realizationDates=require('../js/realization-date.js');
 const app=fs.readFileSync(path.join(__dirname,'../app.html'),'utf8');
 const quotePhotos=(()=>{const window={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/quote-photos.js'),'utf8'),{window});return window.SpektraQuotePhotos;})();
@@ -24,8 +25,7 @@ function quote(patch={}){
 }
 function context(q){
   const c=vm.createContext({current:q,SpektraQuotePhotos:quotePhotos,console,Date,File,Blob,SpektraQuoteRowOutput:api,SpektraQuoteAssemblies:assemblies,SpektraQuoteWorkbenchOutput:workbenchOutput,SpektraRealizationDate:realizationDates,
-    POHODA_COMPANY_ICO:'53690036',SPEKTRA_WARRANTY:'Záruka Spektra',SPEKTRA_WARRANTY_TERMS_VERSION:'2026-09-28-v1',
-    SPEKTRA_CONSENT:'Súhlasím s podmienkami uvedenými na 2. strane tejto ponuky.',
+    POHODA_COMPANY_ICO:'53690036',SPEKTRA_WARRANTY:'Záruka Spektra',SpektraWarrantyTerms:warrantyTerms,
     ensureHeatPumpInstallationItem(){},recalcQuoteTotalsFromItems(){},ensurePdfTemplateState(){},ensurePdfImagesState(){},
     customerMaterialBundleName:()=> 'Montážny materiál',quoteRowIllustration:()=>'',stockImageUrls:()=>[],
     getPdfBannerUrl:()=>'',getPdfBannerType:()=> 'gas_boiler',pdfPresentationSubtitle:()=> 'Riešenie',absolutePdfUrl:url=>url,
@@ -34,7 +34,7 @@ function context(q){
     eur:x=>x==null?'—':Number(x).toFixed(2)+' €',calculateSubsidy:()=>({program:'none'}),
     isTradeQuote:q=>q.category==='other',annualServiceInfo:()=>null,annualServiceText:()=>'',warrantySignature:()=>null
   });
-  const names=['offerHtmlTechnical','offerHtmlPresentation','warrantyConsentHtml','warrantyTermsHtml',
+  const names=['warrantyTermsVersion','warrantyOfferKey','offerHtmlTechnical','offerHtmlPresentation','warrantyConsentHtml','warrantyTermsHtml',
     'xmlEsc','pohodaXmlDate','isPohodaTextServiceItem','pohodaAddress','validatePohodaOfferItems','createPohodaIssuedOfferXml'];
   vm.runInContext(names.map(source).join('\n'),c);
   return c;
@@ -111,7 +111,7 @@ test('adding the optional date preserves historical signature keys when the date
   const q=quote({items:[bill('Zariadenie',{role:'device',qty:2,price:150.5})]}),c=context(q);
   vm.runInContext(['warrantyOfferKey','warrantySignature'].map(source).join('\n'),c);
   const historicalKey=JSON.stringify({
-    warranty_terms_version:'2026-09-28-v1',customer:[q.customer.name,q.customer.address],
+    warranty_terms_version:warrantyTerms.V2,customer:[q.customer.name,q.customer.address],
     category:q.category,device:[q.device.id||'',q.device.brand||'',q.device.model||''],
     items:q.items.map(i=>[i.role,i.name,i.qty,i.price]),total:q.total,
     annual_service:q.optional_services.annual_service!==false

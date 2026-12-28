@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="js/quote-material-editor.css?v=20261008-code1">
 <script src="js/quote-photos.js?v=20261223-foto1"></script>
 <script src="js/quote-groups.js?v=20261228-verzie1"></script>
+<script src="js/warranty-terms.js?v=20261229-zaruka1"></script>
 <script src="js/job-link.js?v=20261223-foto1"></script>
 <script src="js/quote-materials.js?v=20261026-unlock1"></script>
 <script src="js/quote-assemblies.js?v=20261026-unlock1"></script>
@@ -445,7 +446,7 @@
     <div id="quotePhotosCard" class="card"></div>
     <div id="warrantyCard" class="card">
       <h2>Súhlas so zárukou</h2>
-      <div class="sub">Zákazník potvrdí podmienku ročného servisu počas 5 rokov vlastným podpisom.</div>
+      <div class="sub">Zákazník podpisom potvrdí, že pozná podmienky 5-ročnej záruky.</div>
       <button type="button" class="btn primary full" style="margin-top:10px" onclick="openWarrantySignature()">✍ Podpis zákazníka</button>
       <div id="warrantySignatureStatus" class="sub" style="margin-top:9px">Podpis zákazníka zatiaľ nie je uložený.</div>
       <button id="removeWarrantySignatureButton" type="button" class="btn ghost small hidden" onclick="removeWarrantySignature()">Odstrániť podpis</button>
@@ -455,7 +456,7 @@
         <h2 style="margin-top:0">Podpis zákazníka</h2>
         <label style="display:flex;gap:9px;align-items:flex-start;margin-bottom:13px">
           <input id="warrantyConsentCheck" type="checkbox" style="width:23px;height:23px;flex:none">
-          <span id="warrantyConsentLabel">Súhlasím s podmienkami 5-ročnej záruky Spektra uvedenými na 2. strane ponuky a s pravidelným ročným servisom počas 5 rokov.</span>
+          <span id="warrantyConsentLabel"></span>
         </label>
         <canvas id="warrantySignatureCanvas" style="display:block;width:100%;height:190px;background:#fff;border:1px solid #9fc6da;border-radius:8px;touch-action:none"></canvas>
         <div class="sub" style="margin:8px 0 12px">Zákazník sa podpíše prstom alebo myšou.</div>
@@ -2847,11 +2848,14 @@ function pdfPresentationSubtitle(){
     type==='biomass'?'Efektívne vykurovanie biomasou':'Riešenie navrhnuté pre váš domov';
 }
 const SPEKTRA_WARRANTY='ZÁRUKA SPEKTRA 5 rokov na zariadenia pri pravidelnom ročnom servise.';
-const SPEKTRA_CONSENT='Súhlasím s podmienkami 5-ročnej záruky Spektra na zariadenie uvedenými na 2. strane tejto ponuky a s pravidelným ročným servisom počas 5 rokov.';
-const SPEKTRA_WARRANTY_TERMS_VERSION='2026-10-11-v2';
-function warrantyOfferKey(){
+function warrantyTermsVersion(){
+  // Platný podpis drží znenie, ktoré zákazník podpísal; po zmene ponuky sa podpisuje aktuálne.
+  const signed=SpektraWarrantyTerms.signedVersion(current?.warranty_consent);
+  return signed&&warrantyOfferKey(signed)===current.warranty_consent.offer_key?signed:SpektraWarrantyTerms.forQuote(current);
+}
+function warrantyOfferKey(version=warrantyTermsVersion()){
   return JSON.stringify({
-    warranty_terms_version:SPEKTRA_WARRANTY_TERMS_VERSION,
+    warranty_terms_version:version,
     customer:[current?.customer?.name||'',current?.customer?.address||''],
     category:current?.category||'',device:[current?.device?.id||'',current?.device?.brand||'',current?.device?.model||''],
     ...(SpektraRealizationDate.get(current)?{estimated_realization_date:SpektraRealizationDate.get(current)}:{}),
@@ -2867,7 +2871,7 @@ function warrantySignature(){
 function warrantyConsentHtml(compact=false){
   const signed=warrantySignature(),size=compact?'7.8px':'9px';
   const date=signed?.signed_at?new Date(signed.signed_at).toLocaleDateString('sk-SK'):null;
-  const consentText=SpektraQuoteRowOutput.configured(current)||SpektraQuoteRowOutput.detailed(current)?SPEKTRA_CONSENT.replace('2. strane','poslednej strane'):SPEKTRA_CONSENT;
+  const consentText=SpektraWarrantyTerms.consent(warrantyTermsVersion(),SpektraQuoteRowOutput.configured(current)||SpektraQuoteRowOutput.detailed(current));
   return '<div style="margin-top:10px;padding:8px 10px;border:1px solid #a9cadb;border-radius:6px;page-break-inside:avoid;font-size:'+size+';line-height:1.4">'+
     '<div style="display:flex;align-items:flex-start;gap:7px">'+
       '<span style="display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;min-width:13px;border:1.5px solid #173247;background:#fff">'+(signed?'✓':'')+'</span>'+
@@ -2889,7 +2893,7 @@ function clearWarrantySignaturePad(){
 }
 function openWarrantySignature(){
   const label=document.getElementById('warrantyConsentLabel');
-  if(label)label.textContent='Súhlasím s podmienkami 5-ročnej záruky Spektra uvedenými na '+(SpektraQuoteRowOutput.configured(current)||SpektraQuoteRowOutput.detailed(current)?'poslednej':'2.')+' strane ponuky a s pravidelným ročným servisom počas 5 rokov.';
+  if(label)label.textContent=SpektraWarrantyTerms.consent(SpektraWarrantyTerms.forQuote(current),SpektraQuoteRowOutput.configured(current)||SpektraQuoteRowOutput.detailed(current));
   const dialog=document.getElementById('warrantySignatureDialog');
   const canvas=document.getElementById('warrantySignatureCanvas');
   dialog.classList.remove('hidden');
@@ -2918,14 +2922,14 @@ function closeWarrantySignature(){
 }
 async function saveWarrantySignature(){
   if(!document.getElementById('warrantyConsentCheck').checked){
-    alert('Súhlas musí zaškrtnúť zákazník.');return;
+    alert('Políčko musí zaškrtnúť zákazník.');return;
   }
   if(!warrantyPadDrawn){alert('Zákazník sa musí podpísať.');return;}
   current.warranty_consent={
     accepted:true,
     signature_data_url:document.getElementById('warrantySignatureCanvas').toDataURL('image/png'),
     signed_at:new Date().toISOString(),
-    offer_key:warrantyOfferKey()
+    offer_key:warrantyOfferKey(SpektraWarrantyTerms.forQuote(current))
   };
   closeWarrantySignature();
   await upsertCurrent();renderFinal();
@@ -3608,6 +3612,8 @@ function offerHtmlPresentation(){
 }
 
 function warrantyTermsHtml(){
+  const version=warrantyTermsVersion(),service=annualServiceInfo();
+  const price=service?.price&&['heat_pump','boiler'].includes(current?.category||category)?service.price:'';
   const assembled=SpektraQuoteRowOutput.configured(current);
   const documentInfo=assembled?SpektraQuoteWorkbenchOutput.documentInfo(current):{};
   const device=assembled||SpektraQuoteRowOutput.rowsMode(current)?'Zariadenia uvedené v položkách ponuky':[current?.device?.brand,current?.device?.model,current?.device?.variant].filter(Boolean).join(' ');
@@ -3622,13 +3628,8 @@ function warrantyTermsHtml(){
       '<div><b>Poskytovateľ záruky</b><br>Spektra Install s.r.o.<br>Hollého 210, 015 01 Rajec<br>IČO: 53690036</div>'+
       '<div><b>Zákazník a zariadenie</b><br>'+esc(current.customer?.name||'—')+'<br>'+esc(device||'Zariadenie uvedené v ponuke')+'<br>Identifikácia a sériové číslo: podľa dokladu o odovzdaní</div>'+
     '</div>'+
-    row(1,'Rozsah a trvanie','Spektra Install s.r.o. poskytuje na nové zariadenie uvedené v tejto cenovej ponuke, ktoré dodala a odborne nainštalovala, dobrovoľnú záruku 5 rokov. Plynutie záruky začína dňom dokončenia montáže a odovzdania zariadenia zákazníkovi, uvedeným v odovzdávacom alebo montážnom protokole. Záruka sa vzťahuje na vady samotného zariadenia, ktoré sa prejavia pri používaní v súlade s návodom. Nevzťahuje sa na ostatné práce a materiál, ak nie je výslovne uvedené inak.')+
-    row(2,'Podmienka ročného servisu','Počas celej 5-ročnej doby musí byť na zariadení vykonaný odborný servis najmenej raz v každom 12-mesačnom období od jeho odovzdania, v rozsahu predpísanom výrobcom. Servis vykoná odborne spôsobilá osoba; zákazník uchová doklady o dátume a rozsahu každého servisu a pri uplatnení záruky ich predloží. Ročný servis je platená služba, účtovaná pri vykonaní podľa dohodnutej ceny. '+(['heat_pump','boiler'].includes(current?.category||category)&&annualServiceInfo()?.price?'Cena ročného servisu: '+annualServiceInfo().price+'. Doprava sa účtuje samostatne podľa miesta realizácie. ':'')+'Ak pravidelný servis nie je preukázaný, nárok z tejto dobrovoľnej 5-ročnej záruky za obdobie po zmeškanom servise nevzniká; zákonné práva zákazníka tým nie sú dotknuté.')+
-    row(3,'Čo záruka zahŕňa','Pri vade krytej touto zárukou Spektra bezplatne zabezpečí diagnostiku, opravu vrátane potrebných náhradných dielov a práce. Ak oprava nie je možná alebo primeraná, zabezpečí výmenu vadného zariadenia za rovnaké alebo porovnateľné zariadenie. Spôsob vybavenia oznámi zákazníkovi po posúdení vady.')+
-    row(4,'Čo záruka nezahŕňa','Záruka nekryje bežné opotrebovanie a pravidelnú údržbu (napr. filtre, čistenie, nastavenie), ani poškodenie spôsobené nesprávnym používaním, neodborným zásahom, zanedbaním údržby, nevhodným médiom alebo palivom, mrazom, prepätím či inou vonkajšou príčinou. Vylúčenie sa uplatní len v rozsahu, v akom táto okolnosť spôsobila reklamovanú vadu. Záruka sa nevzťahuje na škody na iných veciach alebo následné škody.')+
-    row(5,'Ako uplatniť záruku','Vadu oznámte bez zbytočného odkladu spoločnosti Spektra Install s.r.o. na adrese uvedenej vyššie alebo cez kontaktné údaje v ponuke. Uveďte číslo ponuky, označenie a sériové číslo zariadenia, opis vady a kontakt; priložte doklad o kúpe alebo odovzdaní a záznamy o ročných servisoch. Umožnite obhliadku a prístup k zariadeniu. O prijatí a vybavení uplatnenia dostanete potvrdenie.')+
-    row(6,'Zákonné práva zákazníka','Táto dobrovoľná spotrebiteľská záruka je nad rámec práv zo zodpovednosti predávajúceho za vady. Zákazník má voči predávajúcemu zákonné práva zo zodpovednosti za vady podľa § 621 Občianskeho zákonníka. Podmienky ročného servisu, výluky ani uplynutie tejto 5-ročnej záruky tieto zákonné práva neobmedzujú.')+
-    '<div style="position:absolute;bottom:12mm;left:16mm;right:16mm;border-top:1px solid #cbd9e1;padding-top:3mm;display:flex;justify-content:space-between;color:#60717d;font-size:7.5px"><span>Spektra Install s.r.o. · Hollého 210, 015 01 Rajec</span><span>Podmienky záruky · '+SPEKTRA_WARRANTY_TERMS_VERSION+'</span></div>'+
+    SpektraWarrantyTerms.rows(version,price).map(([title,body],i)=>row(i+1,title,body)).join('')+
+    '<div style="position:absolute;bottom:12mm;left:16mm;right:16mm;border-top:1px solid #cbd9e1;padding-top:3mm;display:flex;justify-content:space-between;color:#60717d;font-size:7.5px"><span>Spektra Install s.r.o. · Hollého 210, 015 01 Rajec</span><span>Podmienky záruky · '+version+'</span></div>'+
   '</div>';
 }
 function offerHtml(){
