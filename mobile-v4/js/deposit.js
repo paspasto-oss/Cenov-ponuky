@@ -36,7 +36,7 @@
     return '<div data-pdf-deposit style="margin-top:10px;padding:6px 10px;border:1px solid #b9d9eb;border-left:3px solid #00539B;border-radius:6px;background:#f8fafc;page-break-inside:avoid;font-size:'+size+';line-height:1.45;display:flex;gap:12px;align-items:center">'+
       '<div style="flex:1;min-width:0">'+
         (intro?'<div style="margin-bottom:2px">'+esc(intro)+'</div>':'')+
-        '<div>Ak s ponukou súhlasíte, prosíme o úhradu zálohy '+deposit.rate+' % na zariadenie a materiál. Po jej prijatí s vami dohodneme záväzný termín dodania a montáže. Celú zálohu odpočítame z konečnej ceny.</div>'+
+        '<div>Ak s ponukou súhlasíte, prosíme o úhradu zálohy '+deposit.rate+' % na zariadenie a materiál. Po jej prijatí s vami dohodneme záväzný termín dodania a montáže. Po prijatí platby vám pošleme faktúru a celú zálohu odpočítame z konečnej ceny.</div>'+
         '<div style="margin-top:3px"><b>Záloha '+deposit.rate+' %'+(deposit.amount==null?'':': '+esc(money(deposit.amount))+' s DPH')+'</b></div>'+
         (iban?'<div>Účet: <b style="white-space:nowrap">'+esc(ibanText(iban))+'</b>'+(vs?' · variabilný symbol: <b>'+esc(vs)+'</b>':'')+'</div>':'')+
         (iban?'<div>Zaplatiť môžete prevodom na účet'+(qr?' alebo QR kódom v aplikácii vašej banky':'')+'.</div>':'')+
