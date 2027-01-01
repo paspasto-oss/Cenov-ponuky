@@ -22,9 +22,9 @@
   function html(deposit,{quoteNo,iban,money,esc,size='9px'}){
     if(!deposit)return '';
     return '<div data-pdf-deposit style="margin-top:10px;padding:8px 10px;border:1px solid #b9d9eb;border-left:3px solid #00539B;border-radius:6px;background:#f8fafc;page-break-inside:avoid;font-size:'+size+';line-height:1.45">'+
-      '<b>Záloha na materiál '+deposit.rate+' %'+(deposit.amount==null?'':': '+esc(money(deposit.amount))+' s DPH')+'</b><br>'+
-      'Po odsúhlasení ponuky je potrebné vopred uhradiť zálohu '+deposit.rate+' % z ceny zariadenia a materiálu. Záloha sa odpočíta z celkovej ceny.'+
-      (iban?'<br>Účet: <b style="white-space:nowrap">'+esc(ibanText(iban))+'</b>'+(quoteNo?' · do správy pre prijímateľa uveďte číslo ponuky <b>'+esc(quoteNo)+'</b>':''):'')+
+      '<b>Záloha na zariadenie a materiál ('+deposit.rate+' %)'+(deposit.amount==null?'':': '+esc(money(deposit.amount))+' s DPH')+'</b><br>'+
+      'Pri zákazkách s dodávkou zariadenia a materiálu je bežné uhradiť pred začatím prác zálohu. Po odsúhlasení ponuky vás preto poprosíme o jej úhradu, aby sme mohli zariadenie a materiál objednať a dohodnúť s vami termín montáže. Celú zálohu odpočítame z konečnej ceny.'+
+      (iban?'<br>Účet na úhradu: <b style="white-space:nowrap">'+esc(ibanText(iban))+'</b>'+(quoteNo?' · do správy pre prijímateľa, prosím, uveďte číslo ponuky <b>'+esc(quoteNo)+'</b>':''):'')+
     '</div>';
   }
   const api={RATE,calc,html,ibanText};

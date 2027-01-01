@@ -15,7 +15,7 @@ test('no material means no deposit and a missing price never prints a wrong amou
 });
 test('account appears only when filled in and a filled account passes the IBAN check',()=>{
   const d=calc(i('device',100)),o={quoteNo:'26NA0076',money:x=>x+' €',esc:x=>x};
-  assert.doesNotMatch(D.html(d,{...o,iban:''}),/Účet/);assert.match(D.html(d,{...o,iban:'SK3112000000198742637541'}),/SK31 1200 0000 1987 4263 7541.*26NA0076/);
+  assert.doesNotMatch(D.html(d,{...o,iban:''}),/Účet na úhradu/);assert.match(D.html(d,{...o,iban:'SK3112000000198742637541'}),/SK31 1200 0000 1987 4263 7541.*26NA0076/);
   const ok=x=>BigInt((x.slice(4)+x.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55))%97n===1n;
   assert.ok(ok('SK3112000000198742637541'));if(C.iban)assert.ok(/^SK\d{22}$/.test(C.iban)&&ok(C.iban));
 });
