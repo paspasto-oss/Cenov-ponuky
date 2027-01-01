@@ -22,3 +22,10 @@ Do prehliadača patrí iba verejný `anonKey`. Nikdy nie `service_role`.
 ## Ďalší krok
 Po pripojení Supabase pluginu vytvoríme projekt, aplikujeme schema.sql, vytvoríme účty/roly a doplníme URL + anon key.
 Potom jednorazovo prenesieme aktuálnych 14 000+ zásob z POHODY do `pohoda_stocks`.
+
+## Automatické ceny z POHODY
+
+`migrations/20261227090000_pohoda_catalog_sync.sql` pridá stĺpec `pohoda_card_id`, tabuľku `pohoda_catalog_sync`
+a funkciu `spektra_sync_quote_catalog`. Volá ju `integrations/pohoda/Sync.ps1` v repozitári Spektra-Servis.
+Zapisuje len zmenené karty, ponuky nemení a pri podozrivom exporte neprepíše nič.
+Test: `tests/sql/pohoda-catalog-sync.sql` proti lokálnemu Postgresu.

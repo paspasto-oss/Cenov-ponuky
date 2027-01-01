@@ -21,7 +21,8 @@ button,input,select{font:inherit}button{cursor:pointer}input,select{background:#
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase-config.js"></script>
 <script src="../js/realization-date.js?v=20261008-term1"></script>
-<script src="../js/db.js?v=20261008-code1"></script>
+<script src="../js/db.js?v=20261227-ceny1"></script>
+<script src="../js/catalog-sync-status.js?v=20261227-ceny1"></script>
 <link rel="stylesheet" href="../js/visual-refresh.css?v=20261006-clean2">
 <link rel="stylesheet" href="../js/theme.css?v=20261008-theme1">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg?v=20261220-si">
@@ -47,6 +48,8 @@ button,input,select{font:inherit}button{cursor:pointer}input,select{background:#
     </div>
     <div id="authMsg" class="sub" style="margin-top:8px"></div>
   </div>
+
+  <div id="catalogSyncCard" class="card hidden"></div>
 
   <div class="card">
     <div class="row">
@@ -799,6 +802,9 @@ async function refreshOnlineState(){
       const p=await SpektraDB.getProfile();
       dbState.textContent='ONLINE · '+(p?.display_name||'používateľ')+' · '+(p?.role||'');
       authCard.classList.add('hidden');
+      const syncHtml=SpektraCatalogSyncStatus.html(await SpektraDB.getCatalogSync());
+      const syncCard=document.getElementById('catalogSyncCard');
+      syncCard.innerHTML=syncHtml;syncCard.classList.toggle('hidden',!syncHtml);
       try{
         const onlineStocks=await SpektraDB.listStocks({admin:true});
         if(onlineStocks.length){
