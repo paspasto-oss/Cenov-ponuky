@@ -192,7 +192,7 @@
   function customerRows(q={},bundleName='Montážny materiál',options={}){
     return configured(q)?customerModel(q,{...options,bundleName}).rows:includeTransportInLabor(legacyCustomerRows(q,bundleName),q);
   }
-  const api={rowsMode,detailed,configured,outputSettings,isManual,isText,amounts,displayAmounts,itemName,customerRows,customerModel,canonicalTotals};
+  const api={rowsMode,detailed,configured,outputSettings,isManual,isText,amounts,displayAmounts,itemName,customerRows,customerModel,canonicalTotals,outputKind};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.SpektraQuoteRowOutput=api;
 })(typeof window==='object'?window:globalThis);
