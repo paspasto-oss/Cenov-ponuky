@@ -34,7 +34,8 @@
 <script src="js/quote-photos.js?v=20261223-foto1"></script>
 <script src="js/quote-groups.js?v=20261228-verzie1"></script>
 <script src="js/company.js?v=20270101-zaloha1"></script>
-<script src="js/deposit.js?v=20270101-zaloha1"></script>
+<script src="js/deposit.js?v=20270101-zaloha4"></script>
+<script src="js/pay-qr.js?v=20270101-zaloha4"></script>
 <script src="js/service-prices.js?v=20261228-udaje1"></script>
 <script src="js/job-link.js?v=20261223-foto1"></script>
 <script src="js/quote-materials.js?v=20261026-unlock1"></script>
@@ -2970,19 +2971,34 @@ function depositHtml(size){
   // Skôr odoslaným, schváleným a podpísaným ponukám sa podmienka zálohy dodatočne nepridáva.
   const saved=current?.optional_services?.offer_terms?.deposit;
   if(!current||(offerDelivered()&&!saved))return '';
-  return SpektraDeposit.html(SpektraDeposit.calc(current,SpektraQuoteRowOutput,saved?.rate||SpektraDeposit.RATE),{quoteNo:current.quote_no,iban:SpektraCompany.iban,money:eur,esc,size});
+  const deposit=SpektraDeposit.calc(current,SpektraQuoteRowOutput,saved?.rate||SpektraDeposit.RATE);
+  if(!deposit)return '';
+  let qr='';
+  try{
+    const code=SpektraPayQr.payload({iban:SpektraCompany.iban,amount:deposit.amount,vs:SpektraDeposit.symbol(current.quote_no),note:'Zaloha k ponuke '+(current.quote_no||''),name:SpektraCompany.name});
+    if(code)qr=SpektraPayQr.dataUrl(code);
+  }catch(e){console.warn('QR kód zálohy sa nevytvoril',e);}
+  return SpektraDeposit.html(deposit,{quoteNo:current.quote_no,iban:SpektraCompany.iban,money:eur,esc,size,qr,intro:SpektraDeposit.scope(current,SpektraQuoteRowOutput,offerInspectionDate())});
+}
+function offerInspectionDate(){
+  if(!current?.inspection_id)return '';
+  const saved=current.optional_services?.offer_terms?.inspected;
+  if(saved&&offerTermsFrozen())return saved;
+  const raw=window.SpektraInspections?.links().find(i=>i.remote_id===current.inspection_id)?.inspected_at;
+  const d=raw?new Date(raw):null;
+  return d&&!Number.isNaN(d.getTime())?d.toLocaleDateString('sk-SK'):'';
 }
 function freezeOfferTerms(){
   // Pri vydaní, odoslaní, schválení a podpise uložíme cenu servisu, znenie záruky a zálohu.
   if(!current)return;
-  const old=current.optional_services?.offer_terms,deposit={rate:SpektraDeposit.RATE};
+  const old=current.optional_services?.offer_terms,deposit={rate:SpektraDeposit.RATE},inspected=offerInspectionDate();
   if(offerTermsFrozen()&&old){
-    if(!old.deposit&&!offerDelivered())current.optional_services.offer_terms={...old,deposit};
+    if(!old.deposit&&!offerDelivered())current.optional_services.offer_terms={...old,deposit,...(inspected?{inspected}:{})};
     return;
   }
   if(offerDelivered()&&!old)return;
   const trade=isTradeQuote(current);
-  current.optional_services={...(current.optional_services||{}),offer_terms:{...(trade?{}:{warranty:SPEKTRA_WARRANTY_TERMS_VERSION,service:annualServiceInfo()}),deposit}};
+  current.optional_services={...(current.optional_services||{}),offer_terms:{...(trade?{}:{warranty:SPEKTRA_WARRANTY_TERMS_VERSION,service:annualServiceInfo()}),deposit,...(inspected?{inspected}:{})}};
 }
 function annualServiceText(){
   const service=annualServiceInfo();
